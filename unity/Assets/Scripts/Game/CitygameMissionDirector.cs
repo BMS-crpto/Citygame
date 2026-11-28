@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Citygame.Player;
 
@@ -66,6 +67,7 @@ namespace Citygame.Game
         private CityMissionDefinition activeMission;
         private string notice = "Choose a mission to begin.";
         private bool showMissionPanel = true;
+        private readonly List<GameObject> objectiveMarkers = new List<GameObject>();
 
         public bool HasActiveMission => activeMission != null;
         public string ActiveMissionId => activeMission != null ? activeMission.id : string.Empty;
@@ -97,6 +99,7 @@ namespace Citygame.Game
             activeMission = mission;
             foreach (MissionObjective objective in activeMission.objectives)
                 if (objective != null) objective.progress = 0;
+            BuildObjectiveMarkers();
             notice = "Mission started: " + mission.title;
             MissionStarted?.Invoke(mission.id);
             return true;
@@ -118,6 +121,7 @@ namespace Citygame.Game
             if (activeMission == null) return;
             string id = activeMission.id;
             activeMission = null;
+            ClearObjectiveMarkers();
             if (abilities != null) abilities.EndMission();
             notice = "Mission ended.";
             MissionEnded?.Invoke(id);
@@ -135,11 +139,54 @@ namespace Citygame.Game
         {
             CityMissionDefinition completed = activeMission;
             activeMission = null;
+            ClearObjectiveMarkers();
             if (abilities != null) abilities.EndMission();
             CitygameRuntime runtime = FindObjectOfType<CitygameRuntime>();
             if (runtime != null) runtime.AddMissionReward(completed.reward);
             notice = "Mission complete: " + completed.title + " - Reward N" + completed.reward.ToString("N0");
             MissionCompleted?.Invoke(completed.id, completed.reward);
+        }
+
+        private void BuildObjectiveMarkers()
+        {
+            ClearObjectiveMarkers();
+            if (player == null || activeMission == null || activeMission.objectives == null) return;
+            Vector3 forward = Vector3.ProjectOnPlane(player.forward, Vector3.up).normalized;
+            if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+
+            for (int i = 0; i < activeMission.objectives.Length; i++)
+            {
+                MissionObjective objective = activeMission.objectives[i];
+                if (objective == null) continue;
+                GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                marker.name = "Mission Objective - " + objective.title;
+                marker.transform.position = player.position + forward * (12f + i * 11f) + right * ((i % 2 == 0) ? 4f : -4f);
+                marker.transform.position = new Vector3(marker.transform.position.x, 0.15f, marker.transform.position.z);
+                marker.transform.localScale = new Vector3(2.6f, 0.12f, 2.6f);
+                Collider trigger = marker.GetComponent<Collider>();
+                trigger.isTrigger = true;
+                Renderer renderer = marker.GetComponent<Renderer>();
+                if (renderer != null)
+                {
+                    renderer.material.color = new Color(0.12f, 0.78f, 0.92f, 1f);
+                }
+                MissionObjectiveZone zone = marker.AddComponent<MissionObjectiveZone>();
+                zone.Configure(this, objective.id);
+                objectiveMarkers.Add(marker);
+            }
+        }
+
+        private void ClearObjectiveMarkers()
+        {
+            for (int i = 0; i < objectiveMarkers.Count; i++)
+                if (objectiveMarkers[i] != null) Destroy(objectiveMarkers[i]);
+            objectiveMarkers.Clear();
+        }
+
+        private void OnDestroy()
+        {
+            ClearObjectiveMarkers();
         }
 
         private void OnGUI()
