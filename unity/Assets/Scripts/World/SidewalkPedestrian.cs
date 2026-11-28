@@ -50,6 +50,23 @@ namespace Citygame.World
 
         private void Update()
         {
+            UpdatePlayerAwareness();
+            if (attentionClock > 0f)
+            {
+                attentionClock -= Time.deltaTime;
+                if (nearbyPlayer != null)
+                {
+                    Vector3 toPlayer = nearbyPlayer.position - transform.position;
+                    toPlayer.y = 0f;
+                    if (toPlayer.sqrMagnitude > 0.04f)
+                    {
+                        Quaternion lookAtPlayer = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
+                        transform.rotation = Quaternion.Slerp(transform.rotation, lookAtPlayer, 6f * Time.deltaTime);
+                    }
+                }
+                UpdateLocomotion();
+                return;
+            }
             if (state == CitizenState.Pausing)
             {
                 pauseClock -= Time.deltaTime;
@@ -97,6 +114,38 @@ namespace Citygame.World
 
             transform.position = nextPosition;
             transform.rotation = Quaternion.Slerp(transform.rotation, facing, turnBlend * Time.deltaTime);
+            UpdateLocomotion();
+        }
+
+        private void UpdatePlayerAwareness()
+        {
+            if (awarenessCooldownClock > 0f)
+                awarenessCooldownClock -= Time.deltaTime;
+            awarenessScanClock -= Time.deltaTime;
+            if (awarenessScanClock > 0f || awarenessCooldownClock > 0f) return;
+            awarenessScanClock = 0.45f;
+
+            ThirdPersonMotor[] players = FindObjectsByType<ThirdPersonMotor>(FindObjectsSortMode.None);
+            float radiusSquared = awarenessRadius * awarenessRadius;
+            Transform closest = null;
+            float closestDistance = radiusSquared;
+            for (int i = 0; i < players.Length; i++)
+            {
+                if (players[i] == null || players[i].transform == transform) continue;
+                float distance = (players[i].transform.position - transform.position).sqrMagnitude;
+                if (distance < closestDistance)
+                {
+                    closestDistance = distance;
+                    closest = players[i].transform;
+                }
+            }
+
+            if (closest == null) return;
+            nearbyPlayer = closest;
+            attentionClock = attentionDuration;
+            awarenessCooldownClock = awarenessCooldown;
+            state = CitizenState.Looking;
+            pauseClock = attentionDuration;
             UpdateLocomotion();
         }
 
