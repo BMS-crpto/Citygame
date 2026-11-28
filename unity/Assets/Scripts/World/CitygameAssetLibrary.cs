@@ -213,8 +213,8 @@ namespace Citygame.World
             for (int i = 0; i < legacy.Length; i++)
                 if (legacy[i] != null) result.LegacyClipCount += legacy[i].GetClipCount();
 
-            bool animatorReady = result.HasAnimator && result.HasAvatar &&
-                result.AvatarValid && result.HasController && result.ControllerClipCount > 0;
+            bool animatorReady = result.HasAnimator && result.HasSkinnedMesh && result.HasSkeleton &&
+                result.HasAvatar && result.AvatarValid && result.HasController && result.ControllerClipCount > 0;
             bool legacyReady = result.LegacyClipCount > 0;
             result.AnimationReady = result.HasRenderableMesh && (animatorReady || legacyReady);
 
@@ -350,7 +350,8 @@ namespace Citygame.World
         {
             get
             {
-                return (animator != null && animator.runtimeAnimatorController != null) ||
+                return (animator != null && animator.avatar != null && animator.avatar.isValid &&
+                    animator.runtimeAnimatorController != null && animator.runtimeAnimatorController.animationClips.Length > 0) ||
                     (legacyAnimation != null && legacyAnimation.GetClipCount() > 0);
             }
         }
