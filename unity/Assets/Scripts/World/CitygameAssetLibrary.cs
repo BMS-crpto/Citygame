@@ -159,4 +159,36 @@ namespace Citygame.World
                 fallback.gameObject.SetActive(false);
         }
     }
+
+    /// <summary>Replaces a procedural vehicle shell with a repository GLB when available.</summary>
+    public sealed class CitygameVehicleAssetBinder : MonoBehaviour
+    {
+        [SerializeField] private string assetId = "vehicle_sedan";
+        private bool started;
+
+        public void Configure(string modelId) { if (!string.IsNullOrEmpty(modelId)) assetId = modelId; }
+
+        private async void Start()
+        {
+            if (started) return;
+            started = true;
+            Transform importedRoot = new GameObject("Imported GLB Vehicle").transform;
+            importedRoot.SetParent(transform, false);
+            bool success = await CitygameAssetLibrary.Instantiate(assetId, importedRoot, assetId);
+            if (this == null) return;
+            if (!success)
+            {
+                Destroy(importedRoot.gameObject);
+                return;
+            }
+
+            Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+            foreach (Renderer item in renderers)
+            {
+                if (item != null && !item.transform.IsChildOf(importedRoot))
+                    item.enabled = false;
+            }
+        }
+    }
+
 }
