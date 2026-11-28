@@ -196,6 +196,16 @@ namespace Citygame.World
                     new Vector3(0f, height * 0.51f, 0.19f),
                     new Vector3(0.34f * width, 0.055f, 0.025f), detailMat);
             }
+            else
+            {
+                // Traditional-inspired embroidered front strip and hem accent.
+                CreatePart("Citizen patterned tunic front", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.635f, 0.205f),
+                    new Vector3(0.075f * width, height * 0.19f, 0.016f), whiteMat);
+                CreatePart("Citizen tunic hem accent", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.49f, 0.19f),
+                    new Vector3(0.31f * width, 0.025f, 0.018f), detailMat);
+            }
             if (random.NextDouble() > 0.78)
             {
                 CreatePart("Citizen shoulder bag", PrimitiveType.Cube,
@@ -269,8 +279,9 @@ namespace Citygame.World
                 new Vector3(0f, y - 0.085f, 0.166f),
                 new Vector3(0.052f, 0.009f, 0.012f), Mat(new Color(0.20f, 0.075f, 0.065f)));
 
-            // Hair profiles: close cut, rounded afro, short curls, side part or bald.
-            int style = random.Next(0, 5);
+            // Hair profiles: close cut, rounded afro, short curls, side part,
+            // textured twists, tied bun, longer style and shaved/bald.
+            int style = random.Next(0, 8);
             if (style == 0)
                 CreatePart("Citizen close cut", PrimitiveType.Sphere,
                     new Vector3(0f, y + 0.088f, -0.005f), new Vector3(0.194f, 0.105f, 0.19f), hair);
@@ -292,6 +303,37 @@ namespace Citygame.World
                     new Vector3(-0.035f, y + 0.095f, -0.005f), new Vector3(0.20f, 0.12f, 0.20f), hair);
                 CreatePart("Citizen hairline part", PrimitiveType.Cube,
                     new Vector3(0.035f, y + 0.16f, 0.02f), new Vector3(0.012f, 0.06f, 0.12f), Mat(Color.gray));
+            }
+            else if (style == 4)
+            {
+                // Short twist/curl silhouette with individually placed texture knots.
+                CreatePart("Citizen twist hairstyle base", PrimitiveType.Sphere,
+                    new Vector3(0f, y + 0.105f, -0.01f), new Vector3(0.205f, 0.13f, 0.20f), hair);
+                for (int i = 0; i < 9; i++)
+                {
+                    float x = -0.16f + (i % 5) * 0.08f;
+                    float z = i < 5 ? 0.055f : -0.075f;
+                    CreatePart("Citizen twist detail", PrimitiveType.Sphere,
+                        new Vector3(x, y + 0.17f + (i % 2) * 0.018f, z),
+                        new Vector3(0.045f, 0.055f, 0.045f), hair);
+                }
+            }
+            else if (style == 5)
+            {
+                // Long hair is a simple low-poly silhouette, kept behind the face.
+                CreatePart("Citizen long hair cap", PrimitiveType.Sphere,
+                    new Vector3(0f, y + 0.075f, -0.035f), new Vector3(0.205f, 0.14f, 0.205f), hair);
+                for (int side = -1; side <= 1; side += 2)
+                    CreatePart("Citizen long hair side", PrimitiveType.Capsule,
+                        new Vector3(side * 0.17f, y - 0.045f, -0.015f),
+                        new Vector3(0.065f, 0.19f, 0.075f), hair);
+            }
+            else if (style == 6)
+            {
+                CreatePart("Citizen tied bun hair", PrimitiveType.Sphere,
+                    new Vector3(0f, y + 0.09f, -0.035f), new Vector3(0.20f, 0.12f, 0.19f), hair);
+                CreatePart("Citizen hair bun", PrimitiveType.Sphere,
+                    new Vector3(0f, y + 0.19f, -0.18f), new Vector3(0.105f, 0.11f, 0.11f), hair);
             }
             // Optional simple cap, glasses and earrings add recognizable silhouettes.
             if (random.NextDouble() > 0.84)
