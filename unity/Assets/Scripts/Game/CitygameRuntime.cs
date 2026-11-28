@@ -32,9 +32,27 @@ namespace Citygame.Game
             public List<string> replies = new List<string>();
         }
 
+        private struct ShopItem
+        {
+            public string name;
+            public long price;
+            public float hunger;
+            public float hygiene;
+            public float fun;
+
+            public ShopItem(string itemName, long itemPrice, float hungerGain, float hygieneGain, float funGain)
+            {
+                name = itemName;
+                price = itemPrice;
+                hunger = hungerGain;
+                hygiene = hygieneGain;
+                fun = funGain;
+            }
+        }
+
         [Serializable] private class SaveData
         {
-            public int dataVersion = 2;
+            public int dataVersion = 3;
             public long cash = 1500000;
             public float energy = 100f;
             public float hunger = 100f;
@@ -46,6 +64,7 @@ namespace Citygame.Game
             public Vector3 playerEulerAngles;
             public List<OwnedBusiness> businesses = new List<OwnedBusiness>();
             public List<SocialPost> posts = new List<SocialPost>();
+            public List<string> purchasedItems = new List<string>();
         }
 
         private SaveData save = new SaveData();
@@ -82,6 +101,8 @@ namespace Citygame.Game
         private string socialReplyDraft = "";
         private int replyTarget = -1;
         private bool interiorActive;
+        private bool shopMenuOpen;
+        private BusinessSpot activeBusinessSpot;
         private Vector3 interiorReturnPosition;
         private BusinessInterior activeInterior;
 
@@ -228,8 +249,17 @@ namespace Citygame.Game
                 else if (nearbyCar != null && nearbyCar.IsOccupied) nearbyCar.SetMobileDriveInput(input);
             }
 
-            if (interiorActive && GUI.Button(new Rect(Screen.width - 172f, Screen.height - 92f, 160f, 48f), "EXIT BUILDING"))
-                ExitInterior();
+            if (interiorActive)
+            {
+                if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 148f, 160f, 44f),
+                    shopMenuOpen ? "CLOSE SHOP" : "BROWSE SHOP"))
+                    shopMenuOpen = !shopMenuOpen;
+                if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 92f, 160f, 48f), "EXIT BUILDING"))
+                    ExitInterior();
+
+                if (shopMenuOpen && activeBusinessSpot != null)
+                    DrawShopPanel();
+            }
 
             if (nearbyCar != null && nearbyCar.IsOccupied)
             {
@@ -756,6 +786,8 @@ namespace Citygame.Game
             interiorReturnPosition = motor.transform.position;
             Vector3 roomOrigin = new Vector3(0f, 0f, 500f);
             activeInterior = BusinessInterior.Create(spot, roomOrigin);
+            activeBusinessSpot = spot;
+            shopMenuOpen = false;
             CharacterController controller = motor.GetComponent<CharacterController>();
             if (controller != null) controller.enabled = false;
             motor.transform.position = roomOrigin + new Vector3(0f, 0.1f, -3.7f);
@@ -776,8 +808,112 @@ namespace Citygame.Game
             if (controller != null) controller.enabled = true;
             if (activeInterior != null) Destroy(activeInterior.gameObject);
             activeInterior = null;
+            activeBusinessSpot = null;
+            shopMenuOpen = false;
             interiorActive = false;
             notice = "Returned to the Lagos street.";
+        }
+
+        private ShopItem[] GetShopItems()
+        {
+            if (activeBusinessSpot == null) return Array.Empty<ShopItem>();
+
+            switch (activeBusinessSpot.Category)
+            {
+                case BusinessCategory.Barbershop:
+                    return new[]
+                    {
+                        new ShopItem("Fresh haircut", 3500, 0f, 14f, 5f),
+                        new ShopItem("Beard grooming", 2000, 0f, 9f, 3f)
+                    };
+                case BusinessCategory.FashionStore:
+                    return new[]
+                    {
+                        new ShopItem("Lagos streetwear shirt", 12000, 0f, 0f, 12f),
+                        new ShopItem("Everyday sneakers", 25000, 0f, 0f, 16f)
+                    };
+                case BusinessCategory.Restaurant:
+                    return new[]
+                    {
+                        new ShopItem("Jollof rice meal", 3500, 28f, 0f, 4f),
+                        new ShopItem("Suya snack", 2500, 18f, 0f, 6f)
+                    };
+                case BusinessCategory.Supermarket:
+                    return new[]
+                    {
+                        new ShopItem("Weekly groceries", 8000, 35f, 0f, 2f),
+                        new ShopItem("Bottled water", 500, 6f, 0f, 1f)
+                    };
+                case BusinessCategory.Lounge:
+                    return new[]
+                    {
+                        new ShopItem("Soft drink", 1500, 3f, 0f, 9f),
+                        new ShopItem("Game night entry", 5000, 0f, 0f, 22f)
+                    };
+                case BusinessCategory.CarWash:
+                    return new[]
+                    {
+                        new ShopItem("Exterior wash service", 2500, 0f, 0f, 3f),
+                        new ShopItem("Premium detailing voucher", 6500, 0f, 0f, 6f)
+                    };
+                case BusinessCategory.Pharmacy:
+                    return new[]
+                    {
+                        new ShopItem("Personal care essentials", 3200, 0f, 12f, 2f),
+                        new ShopItem("Hygiene supplies", 1800, 0f, 8f, 1f)
+                    };
+                case BusinessCategory.Technology:
+                    return new[]
+                    {
+                        new ShopItem("Phone case", 4500, 0f, 0f, 5f),
+                        new ShopItem("Headphones", 18000, 0f, 0f, 10f)
+                    };
+                default:
+                    return Array.Empty<ShopItem>();
+            }
+        }
+
+        private void DrawShopPanel()
+        {
+            ShopItem[] items = GetShopItems();
+            float width = Mathf.Min(340f, Screen.width - 24f);
+            float height = 112f + items.Length * 54f;
+            float x = Screen.width - width - 12f;
+            float y = Mathf.Max(170f, (Screen.height - height) * 0.5f);
+            GUI.Box(new Rect(x, y, width, height), activeBusinessSpot.BusinessName + "\\n" + activeBusinessSpot.Category);
+
+            for (int i = 0; i < items.Length; i++)
+            {
+                ShopItem item = items[i];
+                float rowY = y + 52f + i * 54f;
+                GUI.Label(new Rect(x + 10f, rowY + 6f, width * 0.52f, 38f),
+                    item.name + "\\n₦" + item.price.ToString("N0"));
+                if (GUI.Button(new Rect(x + width * 0.62f, rowY + 3f, width * 0.34f, 42f), "BUY"))
+                    PurchaseShopItem(item);
+            }
+
+            GUI.Label(new Rect(x + 10f, y + height - 48f, width - 20f, 38f),
+                "Wallet: ₦" + save.cash.ToString("N0") + " · Purchases saved");
+        }
+
+        private void PurchaseShopItem(ShopItem item)
+        {
+            if (!interiorActive || activeBusinessSpot == null) return;
+            if (save.cash < item.price)
+            {
+                notice = "Not enough cash for " + item.name + ".";
+                return;
+            }
+
+            save.cash -= item.price;
+            save.hunger = Mathf.Clamp(save.hunger + item.hunger, 0f, 100f);
+            save.hygiene = Mathf.Clamp(save.hygiene + item.hygiene, 0f, 100f);
+            save.fun = Mathf.Clamp(save.fun + item.fun, 0f, 100f);
+            if (save.purchasedItems == null) save.purchasedItems = new List<string>();
+            save.purchasedItems.Add(activeBusinessSpot.BusinessName + ": " + item.name);
+            if (save.purchasedItems.Count > 50) save.purchasedItems.RemoveAt(0);
+            Save();
+            notice = "Purchase complete: " + item.name + " · ₦" + item.price.ToString("N0") + ".";
         }
 
         private void Register(BusinessSpot spot)
@@ -857,15 +993,12 @@ namespace Citygame.Game
                     if (loaded != null) save = loaded;
                     if (save.businesses == null) save.businesses = new List<OwnedBusiness>();
                     if (save.posts == null) save.posts = new List<SocialPost>();
+                    if (save.purchasedItems == null) save.purchasedItems = new List<string>();
                     for (int i = 0; i < save.posts.Count; i++)
                         if (save.posts[i].replies == null) save.posts[i].replies = new List<string>();
-                    if (save.dataVersion < 2)
+                    if (save.dataVersion < 3)
                     {
-                        save.energy = 100f;
-                        save.hunger = 100f;
-                        save.hygiene = 100f;
-                        save.fun = 100f;
-                        save.dataVersion = 2;
+                        save.dataVersion = 3;
                         Save();
                     }
                     RestorePlayerPosition();
