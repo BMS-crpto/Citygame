@@ -379,12 +379,11 @@ namespace Citygame.World
                 return;
             }
 
-            Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
-            foreach (Renderer item in renderers)
-            {
-                if (item != null && !item.transform.IsChildOf(importedRoot))
-                    item.enabled = false;
-            }
+            // Replace only the original root body block. Child renderers are
+            // the procedural cabin, dashboard, seats, lights, wheels and doors;
+            // disabling every descendant would silently remove those systems.
+            Renderer proceduralBody = GetComponent<Renderer>();
+            if (proceduralBody != null) proceduralBody.enabled = false;
         }
     }
 
