@@ -10,13 +10,20 @@ namespace Citygame.World
     /// </summary>
     public static class CitygameProceduralAssetPack
     {
+        private static readonly System.Collections.Generic.Dictionary<string, Material> MaterialCache =
+            new System.Collections.Generic.Dictionary<string, Material>();
+
         private static Material Make(Color color, bool metallic = false)
         {
-            Shader shader = Shader.Find("Standard");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+            string key = ColorUtility.ToHtmlStringRGBA(color) + (metallic ? "_metal" : "_matte");
+            if (MaterialCache.TryGetValue(key, out Material cached) && cached != null) return cached;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) return null;
             Material material = new Material(shader);
             material.color = color;
-            if (metallic) material.SetFloat("_Metallic", 0.55f);
+            if (metallic && material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0.55f);
+            MaterialCache[key] = material;
             return material;
         }
 
@@ -178,6 +185,34 @@ namespace Citygame.World
                     Box(root, "Security desk", new Vector3(0, .48f, 0), new Vector3(1.8f, .96f, .78f), dark);
                     for (int i = 0; i < 3; i++)
                         Box(root, "Security monitor", new Vector3(-.55f + i * .55f, 1.15f, -.08f), new Vector3(.48f, .34f, .08f), glass);
+                    break;
+                case "prop_office_desk":
+                    Box(root, "Office desk top", new Vector3(0, .78f, 0), new Vector3(2.1f, .12f, 1.05f), wood);
+                    Box(root, "Office desk pedestal left", new Vector3(-.78f, .38f, 0), new Vector3(.42f, .72f, .9f), dark);
+                    Box(root, "Office desk pedestal right", new Vector3(.78f, .38f, 0), new Vector3(.42f, .72f, .9f), dark);
+                    Box(root, "Office desk modesty panel", new Vector3(0, .48f, -.42f), new Vector3(1.45f, .5f, .08f), wood);
+                    break;
+                case "prop_cash_register":
+                    Box(root, "Cash register base", new Vector3(0, .18f, 0), new Vector3(.62f, .28f, .48f), dark);
+                    Box(root, "Cash register display", new Vector3(0, .52f, -.08f), new Vector3(.52f, .34f, .08f), glass);
+                    Box(root, "Cash register keypad", new Vector3(0, .34f, .2f), new Vector3(.42f, .05f, .25f), metal);
+                    Box(root, "Cash drawer", new Vector3(0, .08f, 0), new Vector3(.58f, .12f, .42f), metal);
+                    break;
+                case "prop_display_case":
+                    Box(root, "Display case base", new Vector3(0, .48f, 0), new Vector3(1.7f, .9f, .72f), wood);
+                    Box(root, "Display case glass front", new Vector3(0, 1.12f, .34f), new Vector3(1.68f, .42f, .035f), glass);
+                    Box(root, "Display case glass back", new Vector3(0, 1.12f, -.34f), new Vector3(1.68f, .42f, .035f), glass);
+                    Box(root, "Display case glass top", new Vector3(0, 1.34f, 0), new Vector3(1.7f, .035f, .72f), glass);
+                    break;
+                case "prop_bench":
+                    Box(root, "Bench seat", new Vector3(0, .52f, 0), new Vector3(2.1f, .14f, .55f), wood);
+                    Box(root, "Bench back", new Vector3(0, .92f, -.23f), new Vector3(2.1f, .62f, .12f), wood);
+                    for (int x = -1; x <= 1; x += 2)
+                        Box(root, "Bench leg", new Vector3(x * .82f, .25f, 0), new Vector3(.1f, .5f, .12f), dark);
+                    break;
+                case "prop_waste_bin":
+                    Part(root, "Waste bin body", PrimitiveType.Cylinder, new Vector3(0, .48f, 0), new Vector3(.72f, .96f, .72f), dark);
+                    Part(root, "Waste bin lid", PrimitiveType.Cylinder, new Vector3(0, .98f, 0), new Vector3(.78f, .08f, .78f), metal);
                     break;
                 default:
                     return false;
