@@ -51,6 +51,7 @@ namespace Citygame.Game
         private SaveData save = new SaveData();
         private ThirdPersonMotor motor;
         private DayNightCycle dayNight;
+        private CitygameMobileGraphics mobileGraphics;
         private BusinessSpot nearby;
         private RideableCar nearbyCar;
         private VehicleGarage nearbyGarage;
@@ -89,6 +90,8 @@ namespace Citygame.Game
         {
             motor = FindObjectOfType<ThirdPersonMotor>();
             dayNight = FindObjectOfType<DayNightCycle>();
+            mobileGraphics = FindObjectOfType<CitygameMobileGraphics>();
+            if (mobileGraphics == null) mobileGraphics = gameObject.AddComponent<CitygameMobileGraphics>();
             RefreshCityObjects();
             Load();
         }
@@ -629,12 +632,11 @@ namespace Citygame.Game
                 {
                     GUI.Label(new Rect(x, y, w, 30f), "PHONE SETTINGS"); y += 34f;
                     GUI.Label(new Rect(x, y, w, 52f), "Display: responsive\nOrientation: portrait / landscape"); y += 58f;
-                    GUI.Label(new Rect(x, y, w, 28f), "Graphics quality: " + QualitySettings.names[QualitySettings.GetQualityLevel()]); y += 32f;
-                    if (GUI.Button(new Rect(x, y, w, 42f), "Change graphics quality"))
+                    GUI.Label(new Rect(x, y, w, 28f), "Graphics profile: " + (mobileGraphics != null ? mobileGraphics.CurrentProfileName : "Balanced")); y += 32f;
+                    if (GUI.Button(new Rect(x, y, w, 42f), "Change graphics profile"))
                     {
-                        int nextQuality = (QualitySettings.GetQualityLevel() + 1) % QualitySettings.names.Length;
-                        QualitySettings.SetQualityLevel(nextQuality, true);
-                        notice = "Graphics quality set to " + QualitySettings.names[nextQuality] + ".";
+                        if (mobileGraphics != null) mobileGraphics.CycleProfile();
+                        notice = "Graphics profile: " + (mobileGraphics != null ? mobileGraphics.CurrentProfileName : "Default") + ".";
                     }
                     y += 50f;
                     if (GUI.Button(new Rect(x, y, w, 42f), "Save game")) { Save(); notice = "Saved."; }
