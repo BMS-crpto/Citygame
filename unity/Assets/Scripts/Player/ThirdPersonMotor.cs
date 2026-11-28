@@ -1,5 +1,6 @@
 using UnityEngine;
 using Citygame.World;
+using Citygame.Game;
 
 namespace Citygame.Player
 {
@@ -27,12 +28,17 @@ namespace Citygame.Player
         private bool mobileSprintRequested;
         private ProceduralCitizenVisual citizenVisual;
         private CitygameCharacterAnimationDriver importedAnimation;
+        private MissionAbilityController missionAbilities;
+        private Vector3 dashVelocity;
+        private float dashEnds;
 
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
             citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>();
             importedAnimation = GetComponentInChildren<CitygameCharacterAnimationDriver>();
+            missionAbilities = GetComponent<MissionAbilityController>();
+            if (missionAbilities != null) missionAbilities.AbilityActivated += OnMissionAbilityActivated;
             if (cameraTransform == null && Camera.main != null)
                 cameraTransform = Camera.main.transform;
         }
@@ -53,6 +59,7 @@ namespace Citygame.Player
             Vector3 moveDirection = Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
             bool sprint = mobileSprintRequested || Input.GetKey(KeyCode.LeftShift);
             float targetSpeed = sprint ? sprintSpeed : walkSpeed;
+            if (missionAbilities != null && missionAbilities.IsActive(MissionAbility.SuperSpeed)) targetSpeed *= 1.65f;
             Vector3 targetVelocity = moveDirection * targetSpeed;
             float rate = input.sqrMagnitude > 0.001f ? acceleration : deceleration;
             if (!controller.isGrounded) rate *= airControl;
@@ -71,7 +78,9 @@ namespace Citygame.Player
             mobileJumpRequested = false;
 
             verticalVelocity += gravity * Time.deltaTime;
-            controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
+            Vector3 dash = Time.time < dashEnds ? dashVelocity : Vector3.zero;
+            controller.Move((horizontalVelocity + dash + Vector3.up * verticalVelocity) * Time.deltaTime);
+            if (Time.time >= dashEnds) dashVelocity = Vector3.zero;
             bool moving = horizontalVelocity.sqrMagnitude > 0.08f;
             if (citizenVisual == null) citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>(true);
             if (importedAnimation == null)
@@ -79,6 +88,19 @@ namespace Citygame.Player
             if (citizenVisual != null) citizenVisual.SetLocomotion(moving);
             if (importedAnimation != null)
                 importedAnimation.SetLocomotion(moving, horizontalVelocity.magnitude / Mathf.Max(0.1f, sprintSpeed));
+        }
+
+        private void OnMissionAbilityActivated(MissionAbility ability)
+        {
+            if (ability != MissionAbility.LightningDash) return;
+            Vector3 direction = horizontalVelocity.sqrMagnitude > 0.1f ? horizontalVelocity.normalized : transform.forward;
+            dashVelocity = direction * 11f;
+            dashEnds = Time.time + 0.28f;
+        }
+
+        private void OnDestroy()
+        {
+            if (missionAbilities != null) missionAbilities.AbilityActivated -= OnMissionAbilityActivated;
         }
 
         public void SetMobileInput(Vector2 value) { mobileInput = Vector2.ClampMagnitude(value, 1f); }
