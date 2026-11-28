@@ -96,6 +96,7 @@ namespace Citygame.World
             BuildRoadsideDrainage(root);
             BuildRoadsideDetails(root, sidewalk, curb);
             BuildGarage(root, concrete, paint);
+            PlayerHomePortal.Build(root, new Vector3(36f, 0f, -31f));
             BuildPetrolStation(root, concrete, paint);
             BuildAmbientTraffic(root, paint, green);
             BuildStreetLights(root);
