@@ -1,38 +1,46 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Citygame.World
 {
     /// <summary>
-    /// Builds a lightweight, varied citizen visual for generated street crowds.
-    /// Production character meshes and animation controllers can replace this
-    /// visual without changing pedestrian movement or interaction code.
+    /// Generates a lightweight, individually varied Lagos citizen from reusable
+    /// primitive meshes. This is a procedural placeholder system, not a scanned
+    /// or production-sculpted character asset.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ProceduralCitizenVisual : MonoBehaviour
     {
-        private static readonly List<Material> SharedMaterials = new List<Material>();
+        private static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
+        private static readonly Color[] SkinPalette =
+        {
+            new Color(0.19f, 0.095f, 0.055f), new Color(0.27f, 0.13f, 0.075f),
+            new Color(0.36f, 0.19f, 0.11f), new Color(0.45f, 0.25f, 0.16f),
+            new Color(0.53f, 0.32f, 0.22f), new Color(0.62f, 0.40f, 0.29f)
+        };
         private static readonly Color[] OutfitPalette =
         {
-            new Color(0.08f, 0.22f, 0.48f), new Color(0.72f, 0.16f, 0.12f),
-            new Color(0.10f, 0.38f, 0.25f), new Color(0.82f, 0.63f, 0.20f),
-            new Color(0.22f, 0.20f, 0.28f), new Color(0.78f, 0.78f, 0.72f),
-            new Color(0.42f, 0.18f, 0.42f), new Color(0.12f, 0.48f, 0.56f)
+            new Color(0.07f, 0.19f, 0.38f), new Color(0.68f, 0.13f, 0.12f),
+            new Color(0.08f, 0.34f, 0.22f), new Color(0.83f, 0.61f, 0.18f),
+            new Color(0.18f, 0.17f, 0.20f), new Color(0.82f, 0.80f, 0.72f),
+            new Color(0.39f, 0.13f, 0.35f), new Color(0.08f, 0.42f, 0.52f),
+            new Color(0.48f, 0.27f, 0.13f), new Color(0.72f, 0.72f, 0.75f)
         };
 
         [SerializeField, Min(0.5f)] private float bodyHeight = 1.75f;
         [SerializeField] private bool animateWalk = true;
 
-        private Transform leftArm;
-        private Transform rightArm;
-        private Transform leftLeg;
-        private Transform rightLeg;
-        private Transform torso;
+        private Transform leftArm, rightArm, leftLeg, rightLeg, torso;
         private float animationPhase;
         private float gaitSpeed;
+        private System.Random random;
 
         private void Awake()
         {
+            // Stable per-instance seed gives each spawned citizen a distinct look.
+            int seed = gameObject.GetInstanceID() ^ (transform.parent != null ? transform.parent.GetInstanceID() : 7919);
+            random = new System.Random(seed);
             BuildVisual();
         }
 
@@ -40,13 +48,13 @@ namespace Citygame.World
         {
             if (!animateWalk) return;
             float gait = Mathf.Sin(Time.time * gaitSpeed + animationPhase);
-            float swing = gait * 28f;
+            float swing = gait * 25f;
             if (leftArm != null) leftArm.localRotation = Quaternion.Euler(swing, 0f, 0f);
             if (rightArm != null) rightArm.localRotation = Quaternion.Euler(-swing, 0f, 0f);
             if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(-swing, 0f, 0f);
             if (rightLeg != null) rightLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);
             if (torso != null)
-                torso.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * gaitSpeed * 0.5f + animationPhase) * 1.5f);
+                torso.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * gaitSpeed * 0.5f + animationPhase) * 1.2f);
         }
 
         private void BuildVisual()
@@ -56,22 +64,34 @@ namespace Citygame.World
             Collider oldCollider = GetComponent<Collider>();
             if (oldCollider != null) oldCollider.enabled = false;
 
-            animationPhase = Random.Range(0f, Mathf.PI * 2f);
-            gaitSpeed = Random.Range(5.2f, 6.8f);
-            float scale = Random.Range(0.92f, 1.06f);
-            float height = bodyHeight * scale;
-            Color skin = new Color(
-                Random.Range(0.20f, 0.62f),
-                Random.Range(0.10f, 0.39f),
-                Random.Range(0.07f, 0.25f));
-            Color outfit = OutfitPalette[Random.Range(0, OutfitPalette.Length)];
-            Color trousers = Random.value > 0.5f ? new Color(0.10f, 0.12f, 0.16f) : new Color(0.28f, 0.25f, 0.20f);
-            Color hair = new Color(0.035f, 0.03f, 0.025f);
-            Material skinMat = MakeMaterial(skin);
-            Material shirtMat = MakeMaterial(outfit);
-            Material trouserMat = MakeMaterial(trousers);
-            Material hairMat = MakeMaterial(hair);
-            Material shoeMat = MakeMaterial(new Color(0.055f, 0.055f, 0.06f));
+            animationPhase = Range(0f, Mathf.PI * 2f);
+            gaitSpeed = Range(4.7f, 7.0f);
+
+            // Distinct body silhouettes: narrow, average, broad and heavier builds.
+            int build = random.Next(0, 4);
+            float width = build == 0 ? 0.86f : build == 1 ? 1f : build == 2 ? 1.16f : 1.30f;
+            float heightScale = Range(0.91f, 1.09f);
+            float height = bodyHeight * heightScale;
+            float shoulderWidth = 0.39f * width;
+            float waistWidth = 0.29f * width;
+            float hipWidth = 0.34f * width;
+            float headWidth = Range(0.88f, 1.13f);
+            float headHeight = Range(0.91f, 1.12f);
+
+            Color skin = SkinPalette[random.Next(SkinPalette.Length)];
+            Color outfit = OutfitPalette[random.Next(OutfitPalette.Length)];
+            Color trousers = random.NextDouble() > 0.5 ? new Color(0.075f, 0.085f, 0.11f) : new Color(0.25f, 0.22f, 0.18f);
+            Color hair = random.NextDouble() > 0.82 ? new Color(0.22f, 0.20f, 0.18f) : new Color(0.025f, 0.022f, 0.02f);
+            Color shoe = random.NextDouble() > 0.5 ? new Color(0.045f, 0.05f, 0.06f) : new Color(0.72f, 0.70f, 0.64f);
+
+            Material skinMat = Mat(skin);
+            Material shirtMat = Mat(outfit);
+            Material trouserMat = Mat(trousers);
+            Material hairMat = Mat(hair);
+            Material shoeMat = Mat(shoe);
+            Material detailMat = Mat(Color.Lerp(outfit, Color.black, 0.42f));
+            Material eyeMat = Mat(new Color(0.025f, 0.018f, 0.014f));
+            Material whiteMat = Mat(new Color(0.88f, 0.84f, 0.75f));
 
             float hipY = height * 0.43f;
             float shoulderY = height * 0.72f;
@@ -79,39 +99,139 @@ namespace Citygame.World
             float legLength = height * 0.42f;
             float armLength = height * 0.34f;
 
-            torso = CreatePart("Citizen shirt", PrimitiveType.Capsule,
-                new Vector3(0f, height * 0.62f, 0f), new Vector3(0.40f, height * 0.18f, 0.23f), shirtMat);
+            // Torso silhouette varies with build; an outer jacket/overshirt is occasional.
+            torso = CreatePart("Citizen torso", PrimitiveType.Capsule,
+                new Vector3(0f, height * 0.62f, 0f),
+                new Vector3(0.39f * width, height * 0.18f, 0.225f * width), shirtMat);
+            if (random.NextDouble() > 0.62)
+            {
+                CreatePart("Citizen overshirt", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.64f, -0.012f),
+                    new Vector3(shoulderWidth * 1.9f, height * 0.24f, 0.045f), detailMat);
+            }
+
             CreatePart("Citizen neck", PrimitiveType.Cylinder,
                 new Vector3(0f, height * 0.79f, 0f), new Vector3(0.075f, 0.07f, 0.075f), skinMat);
-            CreatePart("Citizen head", PrimitiveType.Sphere,
-                new Vector3(0f, headY, 0f), new Vector3(0.19f, 0.23f, 0.18f), skinMat);
-            CreatePart("Citizen hair", PrimitiveType.Sphere,
-                new Vector3(0f, headY + 0.085f, -0.012f), new Vector3(0.195f, 0.115f, 0.19f), hairMat);
 
-            leftArm = CreateLimb("Citizen left arm", new Vector3(-0.235f, shoulderY, 0f),
-                armLength, 0.075f, skinMat, true);
-            rightArm = CreateLimb("Citizen right arm", new Vector3(0.235f, shoulderY, 0f),
-                armLength, 0.075f, skinMat, true);
-            leftLeg = CreateLimb("Citizen left leg", new Vector3(-0.105f, hipY, 0f),
-                legLength, 0.09f, trouserMat, false);
-            rightLeg = CreateLimb("Citizen right leg", new Vector3(0.105f, hipY, 0f),
-                legLength, 0.09f, trouserMat, false);
+            // Head shape and jaw proportions are varied independently.
+            float jaw = Range(0.82f, 1.15f);
+            CreatePart("Citizen head", PrimitiveType.Sphere,
+                new Vector3(0f, headY, 0f),
+                new Vector3(0.19f * headWidth, 0.23f * headHeight, 0.18f * jaw), skinMat);
+            CreateFace(headY, headWidth, headHeight, skinMat, eyeMat, whiteMat, hairMat);
+
+            leftArm = CreateLimb("Citizen left arm", new Vector3(-shoulderWidth * 0.61f, shoulderY, 0f),
+                armLength, 0.068f * width, skinMat);
+            rightArm = CreateLimb("Citizen right arm", new Vector3(shoulderWidth * 0.61f, shoulderY, 0f),
+                armLength, 0.068f * width, skinMat);
+            leftLeg = CreateLimb("Citizen left leg", new Vector3(-hipWidth * 0.31f, hipY, 0f),
+                legLength, 0.085f * width, trouserMat);
+            rightLeg = CreateLimb("Citizen right leg", new Vector3(hipWidth * 0.31f, hipY, 0f),
+                legLength, 0.085f * width, trouserMat);
 
             CreatePart("Citizen left shoe", PrimitiveType.Cube,
-                new Vector3(-0.105f, height * 0.035f, 0.055f), new Vector3(0.15f, 0.075f, 0.27f), shoeMat);
+                new Vector3(-hipWidth * 0.31f, height * 0.035f, 0.06f),
+                new Vector3(0.15f * width, 0.075f, 0.27f), shoeMat);
             CreatePart("Citizen right shoe", PrimitiveType.Cube,
-                new Vector3(0.105f, height * 0.035f, 0.055f), new Vector3(0.15f, 0.075f, 0.27f), shoeMat);
+                new Vector3(hipWidth * 0.31f, height * 0.035f, 0.06f),
+                new Vector3(0.15f * width, 0.075f, 0.27f), shoeMat);
 
-            // Small outfit detail makes the crowd less like a row of identical capsules.
-            if (Random.value > 0.55f)
+            // Clothing variations: polo collar, shirt placket, tunic and small bag.
+            int clothing = random.Next(0, 4);
+            if (clothing == 0)
             {
-                CreatePart("Citizen waist detail", PrimitiveType.Cube,
-                    new Vector3(0f, height * 0.47f, 0.12f), new Vector3(0.12f, 0.035f, 0.025f), hairMat);
+                CreatePart("Citizen shirt placket", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.65f, 0.205f * width),
+                    new Vector3(0.025f, height * 0.12f, 0.012f), whiteMat);
+            }
+            else if (clothing == 1)
+            {
+                CreatePart("Citizen traditional tunic panel", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.55f, 0.17f),
+                    new Vector3(0.19f * width, height * 0.20f, 0.018f), shirtMat);
+            }
+            if (random.NextDouble() > 0.78)
+            {
+                CreatePart("Citizen shoulder bag", PrimitiveType.Cube,
+                    new Vector3(0.23f * width, height * 0.52f, 0.12f),
+                    new Vector3(0.17f, 0.22f, 0.09f), detailMat);
+            }
+            if (random.NextDouble() > 0.72)
+                CreatePart("Citizen wrist band", PrimitiveType.Cylinder,
+                    new Vector3(0.25f * width, shoulderY - armLength * 0.72f, 0f),
+                    new Vector3(0.078f, 0.025f, 0.078f), detailMat);
+        }
+
+        private void CreateFace(float y, float headWidth, float headHeight, Material skin,
+            Material eyes, Material whites, Material hair)
+        {
+            float eyeSpacing = Range(0.055f, 0.078f) * headWidth;
+            float eyeY = y + 0.015f * headHeight;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreatePart("Citizen eye", PrimitiveType.Sphere,
+                    new Vector3(side * eyeSpacing, eyeY, 0.164f),
+                    new Vector3(0.035f, 0.022f, 0.012f), whites);
+                CreatePart("Citizen pupil", PrimitiveType.Sphere,
+                    new Vector3(side * eyeSpacing, eyeY, 0.176f),
+                    new Vector3(0.014f, 0.016f, 0.008f), eyes);
+                CreatePart("Citizen eyebrow", PrimitiveType.Cube,
+                    new Vector3(side * eyeSpacing, eyeY + 0.035f, 0.16f),
+                    new Vector3(0.052f, 0.012f, 0.012f), hair);
+            }
+            CreatePart("Citizen nose", PrimitiveType.Sphere,
+                new Vector3(0f, y - 0.025f, 0.18f),
+                new Vector3(Range(0.035f, 0.052f), 0.055f, 0.045f), skin);
+            CreatePart("Citizen mouth", PrimitiveType.Cube,
+                new Vector3(0f, y - 0.085f, 0.166f),
+                new Vector3(0.052f, 0.009f, 0.012f), Mat(new Color(0.20f, 0.075f, 0.065f)));
+
+            // Hair profiles: close cut, rounded afro, short curls, side part or bald.
+            int style = random.Next(0, 5);
+            if (style == 0)
+                CreatePart("Citizen close cut", PrimitiveType.Sphere,
+                    new Vector3(0f, y + 0.088f, -0.005f), new Vector3(0.194f, 0.105f, 0.19f), hair);
+            else if (style == 1)
+                CreatePart("Citizen afro", PrimitiveType.Sphere,
+                    new Vector3(0f, y + 0.12f, -0.008f), new Vector3(0.225f, 0.16f, 0.22f), hair);
+            else if (style == 2)
+            {
+                CreatePart("Citizen curls", PrimitiveType.Sphere,
+                    new Vector3(0f, y + 0.105f, -0.01f), new Vector3(0.20f, 0.13f, 0.20f), hair);
+                for (int i = 0; i < 5; i++)
+                    CreatePart("Citizen curl detail", PrimitiveType.Sphere,
+                        new Vector3(-0.12f + i * 0.06f, y + 0.19f, -0.01f),
+                        new Vector3(0.055f, 0.055f, 0.055f), hair);
+            }
+            else if (style == 3)
+            {
+                CreatePart("Citizen side part", PrimitiveType.Sphere,
+                    new Vector3(-0.035f, y + 0.095f, -0.005f), new Vector3(0.20f, 0.12f, 0.20f), hair);
+                CreatePart("Citizen hairline part", PrimitiveType.Cube,
+                    new Vector3(0.035f, y + 0.16f, 0.02f), new Vector3(0.012f, 0.06f, 0.12f), Mat(Color.gray));
+            }
+            // Optional simple cap, glasses and earrings add recognizable silhouettes.
+            if (random.NextDouble() > 0.84)
+            {
+                Material cap = Mat(OutfitPalette[random.Next(OutfitPalette.Length)]);
+                CreatePart("Citizen cap crown", PrimitiveType.Cylinder,
+                    new Vector3(0f, y + 0.16f, 0f), new Vector3(0.19f, 0.055f, 0.19f), cap);
+                CreatePart("Citizen cap brim", PrimitiveType.Cube,
+                    new Vector3(0f, y + 0.13f, 0.15f), new Vector3(0.22f, 0.025f, 0.12f), cap);
+            }
+            if (random.NextDouble() > 0.86)
+            {
+                Material frame = Mat(new Color(0.035f, 0.035f, 0.04f));
+                CreatePart("Citizen glasses bridge", PrimitiveType.Cube,
+                    new Vector3(0f, eyeY, 0.19f), new Vector3(0.16f, 0.012f, 0.012f), frame);
+                for (int side = -1; side <= 1; side += 2)
+                    CreatePart("Citizen glasses lens frame", PrimitiveType.Cube,
+                        new Vector3(side * 0.06f, eyeY, 0.19f), new Vector3(0.065f, 0.045f, 0.012f), frame);
             }
         }
 
         private Transform CreateLimb(string partName, Vector3 pivotPosition, float length,
-            float radius, Material material, bool arm)
+            float radius, Material material)
         {
             GameObject pivot = new GameObject(partName + " pivot");
             pivot.transform.SetParent(transform, false);
@@ -121,37 +241,46 @@ namespace Citygame.World
             mesh.transform.SetParent(pivot.transform, false);
             mesh.transform.localPosition = new Vector3(0f, -length * 0.43f, 0f);
             mesh.transform.localScale = new Vector3(radius * 2f, length * 0.5f, radius * 2f);
-            ApplyMaterialAndRemoveCollider(mesh, material);
+            Apply(mesh, material);
             return pivot.transform;
         }
 
-        private Transform CreatePart(string partName, PrimitiveType shape, Vector3 localPosition,
-            Vector3 localScale, Material material)
+        private Transform CreatePart(string partName, PrimitiveType shape, Vector3 position,
+            Vector3 scale, Material material)
         {
             GameObject part = GameObject.CreatePrimitive(shape);
             part.name = partName;
             part.transform.SetParent(transform, false);
-            part.transform.localPosition = localPosition;
-            part.transform.localScale = localScale;
-            ApplyMaterialAndRemoveCollider(part, material);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            Apply(part, material);
             return part.transform;
         }
 
-        private static void ApplyMaterialAndRemoveCollider(GameObject part, Material material)
+        private static void Apply(GameObject part, Material material)
         {
             Renderer renderer = part.GetComponent<Renderer>();
-            if (renderer != null) renderer.sharedMaterial = material;
+            if (renderer != null && material != null) renderer.sharedMaterial = material;
             Collider collider = part.GetComponent<Collider>();
             if (collider != null) Destroy(collider);
         }
 
-        private static Material MakeMaterial(Color color)
+        private static Material Mat(Color color)
         {
+            if (Materials.TryGetValue(color, out Material cached) && cached != null) return cached;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Diffuse");
+            if (shader == null) return null;
             Material material = new Material(shader) { color = color };
-            SharedMaterials.Add(material);
+            material.name = "Citygame citizen shared material";
+            Materials[color] = material;
             return material;
+        }
+
+        private float Range(float min, float max)
+        {
+            return min + (float)random.NextDouble() * (max - min);
         }
     }
 }
