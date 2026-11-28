@@ -13,11 +13,16 @@ namespace Citygame.World
     public sealed class ProceduralCitizenVisual : MonoBehaviour
     {
         private static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
+        private static readonly Dictionary<Color, Texture2D> SkinTextures = new Dictionary<Color, Texture2D>();
+        // Global population palette: skin tone is independent of nationality, outfit or personality.
         private static readonly Color[] SkinPalette =
         {
-            new Color(0.19f, 0.095f, 0.055f), new Color(0.27f, 0.13f, 0.075f),
-            new Color(0.36f, 0.19f, 0.11f), new Color(0.45f, 0.25f, 0.16f),
-            new Color(0.53f, 0.32f, 0.22f), new Color(0.62f, 0.40f, 0.29f)
+            new Color(0.16f, 0.075f, 0.042f), new Color(0.22f, 0.105f, 0.060f),
+            new Color(0.29f, 0.145f, 0.085f), new Color(0.37f, 0.195f, 0.125f),
+            new Color(0.46f, 0.265f, 0.180f), new Color(0.55f, 0.345f, 0.245f),
+            new Color(0.65f, 0.435f, 0.315f), new Color(0.73f, 0.535f, 0.405f),
+            new Color(0.79f, 0.625f, 0.505f), new Color(0.86f, 0.715f, 0.610f),
+            new Color(0.92f, 0.795f, 0.695f), new Color(0.96f, 0.855f, 0.765f)
         };
         private static readonly Color[] OutfitPalette =
         {
@@ -25,7 +30,11 @@ namespace Citygame.World
             new Color(0.08f, 0.34f, 0.22f), new Color(0.83f, 0.61f, 0.18f),
             new Color(0.18f, 0.17f, 0.20f), new Color(0.82f, 0.80f, 0.72f),
             new Color(0.39f, 0.13f, 0.35f), new Color(0.08f, 0.42f, 0.52f),
-            new Color(0.48f, 0.27f, 0.13f), new Color(0.72f, 0.72f, 0.75f)
+            new Color(0.48f, 0.27f, 0.13f), new Color(0.72f, 0.72f, 0.75f),
+            new Color(0.10f, 0.12f, 0.16f), new Color(0.88f, 0.32f, 0.08f),
+            new Color(0.20f, 0.32f, 0.62f), new Color(0.55f, 0.42f, 0.30f),
+            new Color(0.35f, 0.40f, 0.28f), new Color(0.80f, 0.72f, 0.55f),
+            new Color(0.42f, 0.46f, 0.52f), new Color(0.28f, 0.08f, 0.12f)
         };
 
         [SerializeField, Min(0.5f)] private float bodyHeight = 1.75f;
@@ -84,7 +93,7 @@ namespace Citygame.World
             Color hair = random.NextDouble() > 0.82 ? new Color(0.22f, 0.20f, 0.18f) : new Color(0.025f, 0.022f, 0.02f);
             Color shoe = random.NextDouble() > 0.5 ? new Color(0.045f, 0.05f, 0.06f) : new Color(0.72f, 0.70f, 0.64f);
 
-            Material skinMat = Mat(skin);
+            Material skinMat = Mat(skin, true);
             Material shirtMat = Mat(outfit);
             Material trouserMat = Mat(trousers);
             Material hairMat = Mat(hair);
@@ -265,17 +274,62 @@ namespace Citygame.World
             if (collider != null) Destroy(collider);
         }
 
-        private static Material Mat(Color color)
+        private static Material Mat(Color color, bool useSkinTexture = false)
         {
-            if (Materials.TryGetValue(color, out Material cached) && cached != null) return cached;
+            // Cache materials and textures so crowds do not allocate one material per body part.
+            Color key = useSkinTexture ? color * 0.999f : color;
+            if (Materials.TryGetValue(key, out Material cached) && cached != null) return cached;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
             if (shader == null) shader = Shader.Find("Diffuse");
             if (shader == null) return null;
-            Material material = new Material(shader) { color = color };
-            material.name = "Citygame citizen shared material";
-            Materials[color] = material;
+
+            Material material = new Material(shader) { color = Color.white };
+            material.name = useSkinTexture ? "Citygame textured skin" : "Citygame shared clothing material";
+            if (useSkinTexture)
+            {
+                if (!SkinTextures.TryGetValue(color, out Texture2D texture) || texture == null)
+                {
+                    texture = CreateSkinTexture(color);
+                    SkinTextures[color] = texture;
+                }
+                material.mainTexture = texture;
+                if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.24f);
+                if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", 0.24f);
+            }
+            else material.color = color;
+
+            Materials[key] = material;
             return material;
+        }
+
+        // Small reusable albedo texture adds subtle natural variation to faces, arms and legs.
+        // It is intentionally restrained to avoid noisy skin at mobile viewing distances.
+        private static Texture2D CreateSkinTexture(Color tone)
+        {
+            const int size = 32;
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            texture.name = "Citygame skin albedo";
+            texture.wrapMode = TextureWrapMode.Repeat;
+            texture.filterMode = FilterMode.Bilinear;
+            System.Random noise = new System.Random(tone.GetHashCode());
+            Color[] pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float variation = (float)(noise.NextDouble() - 0.5) * 0.075f;
+                    float warmth = Mathf.Sin((x + y * 0.35f) * 0.31f) * 0.012f;
+                    pixels[y * size + x] = new Color(
+                        Mathf.Clamp01(tone.r + variation + warmth),
+                        Mathf.Clamp01(tone.g + variation * 0.72f),
+                        Mathf.Clamp01(tone.b + variation * 0.52f), 1f);
+                }
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(true, true);
+            return texture;
         }
 
         private float Range(float min, float max)
