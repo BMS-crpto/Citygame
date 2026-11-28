@@ -14,10 +14,16 @@ namespace Citygame.World
         private static ThirdPersonMotor player;
         private bool conversationOpen;
         private string dialogue = "";
+        private InteriorNpc ambientMovement;
 
         public void Configure(bool isStaff)
         {
             staffMember = isStaff;
+        }
+
+        private void Start()
+        {
+            ambientMovement = GetComponent<InteriorNpc>();
         }
 
         private void Update()
@@ -44,7 +50,7 @@ namespace Citygame.World
                 }
             }
 
-            if (nearest != this) conversationOpen = false;
+            if (nearest != this && conversationOpen) CloseConversation();
         }
 
         private void OnGUI()
@@ -58,7 +64,7 @@ namespace Citygame.World
             if (!conversationOpen)
             {
                 if (GUI.Button(new Rect(x, y, width, 48f), staffMember ? "TALK TO STAFF" : "TALK TO CUSTOMER"))
-                    conversationOpen = true;
+                    OpenConversation();
                 return;
             }
 
@@ -67,7 +73,20 @@ namespace Citygame.World
             if (GUI.Button(new Rect(x + width - 104f, y + 2f, 92f, 34f), "Continue"))
                 dialogue = NextDialogue();
             if (GUI.Button(new Rect(x + 8f, y + 2f, 88f, 34f), "Close"))
-                conversationOpen = false;
+                CloseConversation();
+        }
+
+        private void OpenConversation()
+        {
+            conversationOpen = true;
+            if (ambientMovement == null) ambientMovement = GetComponent<InteriorNpc>();
+            if (ambientMovement != null) ambientMovement.enabled = false;
+        }
+
+        private void CloseConversation()
+        {
+            conversationOpen = false;
+            if (ambientMovement != null) ambientMovement.enabled = true;
         }
 
         private string NextDialogue()
@@ -102,7 +121,7 @@ namespace Citygame.World
         private void OnDisable()
         {
             if (nearest == this) nearest = null;
-            conversationOpen = false;
+            CloseConversation();
         }
     }
 }
