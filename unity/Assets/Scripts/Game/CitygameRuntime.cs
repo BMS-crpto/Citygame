@@ -880,14 +880,14 @@ namespace Citygame.Game
             float height = 112f + items.Length * 54f;
             float x = Screen.width - width - 12f;
             float y = Mathf.Max(170f, (Screen.height - height) * 0.5f);
-            GUI.Box(new Rect(x, y, width, height), activeBusinessSpot.BusinessName + "\\n" + activeBusinessSpot.Category);
+            GUI.Box(new Rect(x, y, width, height), activeBusinessSpot.BusinessName + "\n" + activeBusinessSpot.Category);
 
             for (int i = 0; i < items.Length; i++)
             {
                 ShopItem item = items[i];
                 float rowY = y + 52f + i * 54f;
                 GUI.Label(new Rect(x + 10f, rowY + 6f, width * 0.52f, 38f),
-                    item.name + "\\n₦" + item.price.ToString("N0"));
+                    item.name + "\n₦" + item.price.ToString("N0"));
                 if (GUI.Button(new Rect(x + width * 0.62f, rowY + 3f, width * 0.34f, 42f), "BUY"))
                     PurchaseShopItem(item);
             }
