@@ -10,9 +10,13 @@ namespace Citygame.World
         [SerializeField] private Vector2 roomZBounds = new Vector2(-3.8f, 3.8f);
         private Vector3 destination;
         private float pauseClock;
+        private float personalSpeed;
+        private float lookClock;
 
         private void Start()
         {
+            personalSpeed = moveSpeed * Random.Range(0.75f, 1.3f);
+            pauseClock = Random.Range(0.2f, 1.4f);
             ChooseDestination();
         }
 
@@ -21,12 +25,17 @@ namespace Citygame.World
             if (pauseClock > 0f)
             {
                 pauseClock -= Time.deltaTime;
+                if (lookClock > 0f)
+                {
+                    lookClock -= Time.deltaTime;
+                    transform.Rotate(0f, Mathf.Sin(Time.time * 1.7f) * 12f * Time.deltaTime, 0f);
+                }
                 return;
             }
 
             Vector3 position = transform.localPosition;
             Vector3 target = new Vector3(destination.x, position.y, destination.z);
-            position = Vector3.MoveTowards(position, target, moveSpeed * Time.deltaTime);
+            position = Vector3.MoveTowards(position, target, personalSpeed * Time.deltaTime);
             position.x = Mathf.Clamp(position.x, roomXBounds.x, roomXBounds.y);
             position.z = Mathf.Clamp(position.z, roomZBounds.x, roomZBounds.y);
             transform.localPosition = position;
@@ -38,6 +47,7 @@ namespace Citygame.World
             if (Vector3.Distance(position, target) < 0.15f)
             {
                 pauseClock = Random.Range(1.2f, 3.8f);
+                lookClock = Random.Range(0.25f, pauseClock);
                 ChooseDestination();
             }
         }
