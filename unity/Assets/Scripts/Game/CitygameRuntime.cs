@@ -255,6 +255,13 @@ namespace Citygame.Game
                 if (GUI.Button(new Rect(Screen.width - button * 2.2f, Screen.height - button * 5.75f, button * 2f, button),
                     "DOORS " + (nearbyCar.DoorsOpen ? "CLOSE" : "OPEN")))
                     nearbyCar.ToggleDoors();
+                if (nearbyCar.IsOccupied)
+                {
+                    bool brakeHeld = GUI.RepeatButton(
+                        new Rect(Screen.width - button * 1.25f, Screen.height - button * 1.35f, button, button),
+                        "BRAKE");
+                    nearbyCar.SetMobileBrakeInput(brakeHeld);
+                }
             }
 
             if (nearbyPetrolStation != null && GUI.Button(
