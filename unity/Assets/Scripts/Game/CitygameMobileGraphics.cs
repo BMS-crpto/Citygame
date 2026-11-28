@@ -51,10 +51,24 @@ namespace Citygame.Game
 
         public void SetProfile(Profile next)
         {
-            profile = next;
+            // Reject invalid enum values so corrupted preferences or external callers
+            // cannot leave the graphics controller in an undefined state.
+            profile = (Profile)Mathf.Clamp((int)next, 0, 2);
             PlayerPrefs.SetInt(PreferenceKey, (int)profile);
             PlayerPrefs.Save();
             ApplyProfile();
+        }
+
+        private static int SafeQualityLevel(int preferredIndex)
+        {
+            int available = QualitySettings.names != null ? QualitySettings.names.Length : 0;
+            return available > 0 ? Mathf.Clamp(preferredIndex, 0, available - 1) : -1;
+        }
+
+        private static void ApplyQualityLevel(int preferredIndex)
+        {
+            int level = SafeQualityLevel(preferredIndex);
+            if (level >= 0) QualitySettings.SetQualityLevel(level, true);
         }
 
         private void OnGUI()
@@ -98,10 +112,13 @@ namespace Citygame.Game
         {
             QualitySettings.vSyncCount = 0;
             QualitySettings.streamingMipmapsActive = true;
+            // Keep the game responsive on mobile while avoiding background battery use.
+            Application.runInBackground = false;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
             switch (profile)
             {
                 case Profile.Quality:
-                    QualitySettings.SetQualityLevel(Mathf.Min(QualitySettings.names.Length - 1, 5), true);
+                    ApplyQualityLevel(5);
                     QualitySettings.shadows = ShadowQuality.All;
                     QualitySettings.shadowResolution = ShadowResolution.High;
                     QualitySettings.shadowDistance = 65f;
@@ -113,7 +130,7 @@ namespace Citygame.Game
                     break;
 
                 case Profile.Balanced:
-                    QualitySettings.SetQualityLevel(Mathf.Min(QualitySettings.names.Length - 1, 3), true);
+                    ApplyQualityLevel(3);
                     QualitySettings.shadows = ShadowQuality.HardOnly;
                     QualitySettings.shadowResolution = ShadowResolution.Medium;
                     QualitySettings.shadowDistance = 38f;
@@ -125,7 +142,7 @@ namespace Citygame.Game
                     break;
 
                 default:
-                    QualitySettings.SetQualityLevel(Mathf.Min(QualitySettings.names.Length - 1, 1), true);
+                    ApplyQualityLevel(1);
                     QualitySettings.shadows = ShadowQuality.Disable;
                     QualitySettings.shadowDistance = 0f;
                     QualitySettings.antiAliasing = 0;
