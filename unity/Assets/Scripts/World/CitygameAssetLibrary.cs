@@ -409,11 +409,15 @@ namespace Citygame.World
                 case BusinessCategory.Barbershop:
                     Place(root, "prop_dryer", "Professional salon dryer", new Vector3(-4.35f, 0f, 0.6f), 90f);
                     Place(root, "prop_computer", "Salon booking computer", new Vector3(2.9f, 0f, 2.7f));
+                    Place(root, "prop_chair", "Salon waiting chair", new Vector3(3.7f, 0f, -1.4f));
+                    Place(root, "prop_shop_counter", "Salon reception counter", new Vector3(0.8f, 0f, 3.7f));
                     break;
                 case BusinessCategory.FashionStore:
                     Place(root, "prop_closet", "Fashion wardrobe", new Vector3(-4.2f, 0f, 1.1f), 90f);
                     Place(root, "prop_suit", "Displayed suit", new Vector3(-1.5f, 0f, 1.1f));
                     Place(root, "prop_tshirt", "Displayed clothing", new Vector3(1.4f, 0f, 1.1f));
+                    Place(root, "prop_shelf", "Accessories display shelf", new Vector3(3.8f, 0f, -2.1f));
+                    Place(root, "prop_shop_counter", "Fashion checkout counter", new Vector3(0f, 0f, 3.7f));
                     break;
                 case BusinessCategory.Technology:
                     Place(root, "prop_computer", "Technology showroom computer", new Vector3(-1.5f, 0f, 1.5f));
@@ -427,6 +431,8 @@ namespace Citygame.World
                 case BusinessCategory.Lounge:
                     Place(root, "prop_phone", "Business counter phone", new Vector3(2.1f, 0.85f, 2.6f));
                     Place(root, "prop_computer", "Business office computer", new Vector3(-4.2f, 0f, 3.2f));
+                    Place(root, "prop_sofa", "Customer lounge seating", new Vector3(2.8f, 0f, -2.4f));
+                    Place(root, "prop_plant", "Restaurant decorative plant", new Vector3(4.8f, 0f, 3.5f));
                     break;
                 case BusinessCategory.CarWash:
                     Place(root, "prop_dumpster", "Car wash waste container", new Vector3(4.5f, 0f, 3.7f));
@@ -434,6 +440,8 @@ namespace Citygame.World
                     break;
                 case BusinessCategory.Pharmacy:
                     Place(root, "prop_computer", "Pharmacy checkout computer", new Vector3(2.6f, 0f, 2.6f));
+                    Place(root, "prop_shelf", "Pharmacy product shelving", new Vector3(-3.8f, 0f, 0.4f));
+                    Place(root, "prop_shop_counter", "Pharmacy service counter", new Vector3(0f, 0f, 3.7f));
                     break;
             }
         }
