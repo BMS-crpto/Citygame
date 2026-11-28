@@ -226,6 +226,27 @@ namespace Citygame.World
                     Part(root, "Waste bin body", PrimitiveType.Cylinder, new Vector3(0, .48f, 0), new Vector3(.72f, .96f, .72f), dark);
                     Part(root, "Waste bin lid", PrimitiveType.Cylinder, new Vector3(0, .98f, 0), new Vector3(.78f, .08f, .78f), metal);
                     break;
+                case "prop_wall_clock":
+                    Cylinder(root, "Wall clock rim", new Vector3(0, 1.8f, 0), new Vector3(.72f, .09f, .72f), dark);
+                    Cylinder(root, "Wall clock face", new Vector3(0, 1.8f, .055f), new Vector3(.62f, .035f, .62f), white);
+                    Box(root, "Wall clock hour hand", new Vector3(0, 1.88f, .09f), new Vector3(.035f, .25f, .025f), dark);
+                    Box(root, "Wall clock minute hand", new Vector3(.09f, 1.8f, .095f), new Vector3(.2f, .025f, .025f), dark);
+                    break;
+                case "prop_ceiling_light":
+                    Cylinder(root, "Ceiling light mount", new Vector3(0, 2.35f, 0), new Vector3(.16f, .12f, .16f), metal);
+                    Part(root, "Ceiling light diffuser", PrimitiveType.Cylinder, new Vector3(0, 2.22f, 0), new Vector3(.72f, .12f, .72f), white);
+                    break;
+                case "prop_office_chair":
+                    Cylinder(root, "Office chair base", new Vector3(0, .12f, 0), new Vector3(.58f, .09f, .58f), dark);
+                    Cylinder(root, "Office chair post", new Vector3(0, .42f, 0), new Vector3(.09f, .55f, .09f), metal);
+                    Box(root, "Office chair seat", new Vector3(0, .72f, 0), new Vector3(.72f, .16f, .68f), fabric);
+                    Box(root, "Office chair back", new Vector3(0, 1.12f, -.25f), new Vector3(.72f, .78f, .14f), fabric);
+                    break;
+                case "prop_queue_barrier":
+                    Cylinder(root, "Queue barrier left post", new Vector3(-.9f, .55f, 0), new Vector3(.12f, 1.1f, .12f), metal);
+                    Cylinder(root, "Queue barrier right post", new Vector3(.9f, .55f, 0), new Vector3(.12f, 1.1f, .12f), metal);
+                    Cylinder(root, "Queue barrier connecting rail", new Vector3(0, .92f, 0), new Vector3(.045f, 1.8f, .045f), accent);
+                    break;
                 case "prop_barber_chair":
                     Box(root, "Barber chair seat", new Vector3(0, .72f, 0), new Vector3(.85f, .2f, .9f), dark);
                     Box(root, "Barber chair back", new Vector3(0, 1.18f, -.34f), new Vector3(.85f, .9f, .18f), dark);
