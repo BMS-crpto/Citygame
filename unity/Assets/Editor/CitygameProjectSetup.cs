@@ -16,12 +16,12 @@ namespace Citygame.Editor
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            floor.name = "Lagos Greybox Ground";
+            floor.name = "Open World Ground";
             floor.transform.localScale = new Vector3(40f, 1f, 40f);
             // Prefer imported, coordinate-accurate OpenStreetMap geometry. The
             // procedural block remains only as a clearly logged fallback until
             // the project owner supplies a licensed/exported Lagos GeoJSON extract.
-            GameObject mapRoot = new GameObject("Lagos Map Root");
+            GameObject mapRoot = new GameObject("Open World Map Root");
             bool realLagosLoaded = LagosRealMapImporter.TryBuild(mapRoot.transform);
             if (realLagosLoaded)
             {
@@ -31,7 +31,7 @@ namespace Citygame.Editor
             }
             if (!realLagosLoaded)
             {
-                string[] districtNames = { "Ikeja", "Yaba", "Surulere", "Agege", "Central Lagos", "Lekki", "Ojota", "Victoria Island", "Apapa" };
+                string[] districtNames = { "North District", "Downtown", "West District", "Industrial District", "Central District", "East District", "South District", "Harbour District", "Old Town" };
                 int districtIndex = 0;
                 for (int z = -1; z <= 1; z++)
                 {
@@ -42,7 +42,7 @@ namespace Citygame.Editor
                         districtIndex++;
                     }
                 }
-                Debug.LogWarning("Real Lagos map data is not installed. Add Assets/Resources/LagosMapData.json generated from an OSM GeoJSON extract, then recreate the scene.");
+                Debug.LogWarning("Real map data is not installed. Add Assets/Resources/LagosMapData.json generated from an OSM GeoJSON extract, then recreate the scene.");
             }
 
             GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
