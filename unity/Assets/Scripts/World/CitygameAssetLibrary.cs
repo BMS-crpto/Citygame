@@ -18,11 +18,13 @@ namespace Citygame.World
             public readonly string Id;
             public readonly string File;
             public readonly float TargetHeight;
-            public AssetEntry(string id, string file, float targetHeight)
+            public readonly string Url;
+            public AssetEntry(string id, string file, float targetHeight, string url = null)
             {
                 Id = id;
                 File = file;
                 TargetHeight = targetHeight;
+                Url = url;
             }
         }
 
@@ -51,6 +53,8 @@ namespace Citygame.World
                 { "environment_ajah_houses", new AssetEntry("environment_ajah_houses", "ajah_houses.glb", 12f) },
                 { "environment_beach", new AssetEntry("environment_beach", "beach.glb", 8f) },
                 { "environment_highway", new AssetEntry("environment_highway", "highway.glb", 8f) },
+                { "environment_shopfront", new AssetEntry("environment_shopfront", "loja_esquina.glb", 4f,
+                    "https://raw.githubusercontent.com/BMS-crpto/Citygame/unity-android-workflow-fix/public/assets/glb/city-kit/loja_esquina.glb") },
                 { "prop_closet", new AssetEntry("prop_closet", "closet.glb", 2f) },
                 { "prop_computer", new AssetEntry("prop_computer", "computer.glb", 0.8f) },
                 { "prop_dryer", new AssetEntry("prop_dryer", "dryer.glb", 1.2f) },
@@ -84,7 +88,7 @@ namespace Citygame.World
             bool loaded = false;
             try
             {
-                loaded = await importer.Load(RawRoot + entry.File);
+                loaded = await importer.Load(string.IsNullOrEmpty(entry.Url) ? RawRoot + entry.File : entry.Url);
                 if (!loaded)
                 {
                     Debug.LogWarning("Citygame GLB failed to load: " + entry.File);
@@ -192,6 +196,87 @@ namespace Citygame.World
                 if (item != null && !item.transform.IsChildOf(importedRoot))
                     item.enabled = false;
             }
+        }
+    }
+
+
+    public static class CitygameInteriorAssetDressing
+    {
+        private static void Place(Transform root, string id, string label, Vector3 position, float rotationY = 0f)
+        {
+            GameObject anchor = new GameObject(label + " asset anchor");
+            anchor.transform.SetParent(root, false);
+            anchor.transform.localPosition = position;
+            anchor.transform.localRotation = Quaternion.Euler(0f, rotationY, 0f);
+            CitygamePropAssetBinder binder = anchor.AddComponent<CitygamePropAssetBinder>();
+            binder.Configure(id);
+        }
+
+        public static void Dress(Transform root, BusinessCategory category)
+        {
+            if (root == null) return;
+            switch (category)
+            {
+                case BusinessCategory.Barbershop:
+                    Place(root, "prop_dryer", "Professional salon dryer", new Vector3(-4.35f, 0f, 0.6f), 90f);
+                    Place(root, "prop_computer", "Salon booking computer", new Vector3(2.9f, 0f, 2.7f));
+                    break;
+                case BusinessCategory.FashionStore:
+                    Place(root, "prop_closet", "Fashion wardrobe", new Vector3(-4.2f, 0f, 1.1f), 90f);
+                    Place(root, "prop_suit", "Displayed suit", new Vector3(-1.5f, 0f, 1.1f));
+                    Place(root, "prop_tshirt", "Displayed clothing", new Vector3(1.4f, 0f, 1.1f));
+                    break;
+                case BusinessCategory.Technology:
+                    Place(root, "prop_computer", "Technology showroom computer", new Vector3(-1.5f, 0f, 1.5f));
+                    Place(root, "prop_phone", "Phone display", new Vector3(1.2f, 0.8f, 1.5f));
+                    break;
+                case BusinessCategory.Supermarket:
+                    Place(root, "prop_stalls", "Market display stall", new Vector3(-3.8f, 0f, -2.5f));
+                    Place(root, "prop_computer", "Supermarket checkout computer", new Vector3(2.7f, 0f, -3.1f));
+                    break;
+                case BusinessCategory.Restaurant:
+                case BusinessCategory.Lounge:
+                    Place(root, "prop_phone", "Business counter phone", new Vector3(2.1f, 0.85f, 2.6f));
+                    Place(root, "prop_computer", "Business office computer", new Vector3(-4.2f, 0f, 3.2f));
+                    break;
+                case BusinessCategory.CarWash:
+                    Place(root, "prop_dumpster", "Car wash waste container", new Vector3(4.5f, 0f, 3.7f));
+                    Place(root, "prop_computer", "Car wash service computer", new Vector3(3.7f, 0f, 1.7f));
+                    break;
+                case BusinessCategory.Pharmacy:
+                    Place(root, "prop_computer", "Pharmacy checkout computer", new Vector3(2.6f, 0f, 2.6f));
+                    break;
+            }
+        }
+    }
+
+    public sealed class CitygamePropAssetBinder : MonoBehaviour
+    {
+        [SerializeField] private string assetId;
+        private bool started;
+        public void Configure(string id) { assetId = id; }
+        private async void Start()
+        {
+            if (started || string.IsNullOrEmpty(assetId)) return;
+            started = true;
+            bool success = await CitygameAssetLibrary.Instantiate(assetId, transform, assetId);
+            if (this == null) return;
+            if (!success) Debug.LogWarning("Interior prop fallback active: " + assetId);
+        }
+    }
+
+    public sealed class CitygameWorldAssetBinder : MonoBehaviour
+    {
+        [SerializeField] private string assetId;
+        private bool started;
+        public void Configure(string id) { assetId = id; }
+        private async void Start()
+        {
+            if (started || string.IsNullOrEmpty(assetId)) return;
+            started = true;
+            bool success = await CitygameAssetLibrary.Instantiate(assetId, transform, assetId);
+            if (this == null) return;
+            if (!success) Debug.LogWarning("World asset fallback active: " + assetId);
         }
     }
 
