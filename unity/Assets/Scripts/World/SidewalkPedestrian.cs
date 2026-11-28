@@ -22,6 +22,7 @@ namespace Citygame.World
         private enum CitizenState { Walking, Pausing, Looking }
         private CitizenState state;
         private ProceduralCitizenVisual citizenVisual;
+        private CitygameCharacterAnimationDriver importedAnimation;
 
         public void Configure(float left, float right, float sidewalk)
         {
@@ -33,6 +34,7 @@ namespace Citygame.World
         private void Start()
         {
             citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>();
+            importedAnimation = GetComponentInChildren<CitygameCharacterAnimationDriver>();
             phase = Random.Range(0f, 6.28f);
             direction = Random.value > 0.5f ? 1 : -1;
             personalSpeed = speed * Random.Range(0.72f, 1.32f);
@@ -97,8 +99,9 @@ namespace Citygame.World
 
         private void UpdateLocomotion()
         {
-            if (citizenVisual != null)
-                citizenVisual.SetLocomotion(state == CitizenState.Walking);
+            bool walking = state == CitizenState.Walking;
+            if (citizenVisual != null) citizenVisual.SetLocomotion(walking);
+            if (importedAnimation != null) importedAnimation.SetLocomotion(walking, personalSpeed / Mathf.Max(0.1f, speed));
         }
 
         private void SchedulePause()
