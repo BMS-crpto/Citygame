@@ -6,7 +6,7 @@ namespace Citygame.World
     [RequireComponent(typeof(BoxCollider))]
     public sealed class VehicleGarage : MonoBehaviour
     {
-        public string GarageName { get; private set; }
+        [field: SerializeField] public string GarageName { get; private set; }
 
         public void Configure(string name, Vector3 size)
         {

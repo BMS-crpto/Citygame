@@ -7,16 +7,14 @@ namespace Citygame.World
     /// <summary>Loads a business interior when the player reaches its doorway.</summary>
     public sealed class BusinessDoorPortal : MonoBehaviour
     {
-        private string businessName;
-        private BusinessCategory category;
-        private Vector3 interiorOrigin;
+        [SerializeField] private string businessName;
+        [SerializeField] private BusinessCategory category;
         private bool occupied;
 
-        public void ConfigureEntry(string name, BusinessCategory type, Vector3 origin)
+        public void ConfigureEntry(string name, BusinessCategory type)
         {
             businessName = name;
             category = type;
-            interiorOrigin = origin;
             SphereCollider trigger = gameObject.AddComponent<SphereCollider>();
             trigger.isTrigger = true;
             trigger.radius = 2.25f;

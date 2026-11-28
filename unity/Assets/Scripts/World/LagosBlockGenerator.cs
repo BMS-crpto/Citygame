@@ -198,7 +198,14 @@ namespace Citygame.World
 
         private static void BuildCar(Transform root, string name, Vector3 position, Material bodyMaterial, VehicleStyle style)
         {
-            GameObject car = CreateCube(name, root, position, new Vector3(3.7f, 0.72f, 1.82f), bodyMaterial);
+            // Unscaled root: part offsets below are authored in metres, so the body
+            // mesh must be a sibling of the other parts rather than their parent.
+            GameObject car = new GameObject(name);
+            car.transform.SetParent(root, false);
+            car.transform.position = position + root.position;
+            car.AddComponent<BoxCollider>().size = new Vector3(3.7f, 0.72f, 1.82f);
+            // Must stay the first child: RideableCar paints the first renderer it finds.
+            CreateCarPart(name + " body", car.transform, Vector3.zero, new Vector3(3.7f, 0.72f, 1.82f), bodyMaterial);
             switch (style)
             {
                 case VehicleStyle.Suv: car.transform.localScale = new Vector3(1.14f, 1.12f, 1.08f); break;
@@ -553,7 +560,7 @@ namespace Citygame.World
             BusinessSpot spot = spotObject.AddComponent<BusinessSpot>();
             spot.Configure(name, category);
             BusinessDoorPortal doorway = spotObject.AddComponent<BusinessDoorPortal>();
-            doorway.ConfigureEntry(name, category, position);
+            doorway.ConfigureEntry(name, category);
             Material signMaterial = MaterialFor(new Color(0.12f, 0.16f, 0.2f));
             CreateCube(name + " signboard", root,
                 position + new Vector3(0, size.y + 0.45f, frontZ - 0.01f),

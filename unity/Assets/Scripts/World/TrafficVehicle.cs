@@ -7,12 +7,17 @@ namespace Citygame.World
     public sealed class TrafficVehicle : MonoBehaviour
     {
         [SerializeField] private float speed = 5.5f;
-        private float minX;
-        private float maxX;
-        private float laneZ;
-        private int direction = 1;
+        [SerializeField] private float minX;
+        [SerializeField] private float maxX;
+        [SerializeField] private float laneZ;
+        [SerializeField] private int direction = 1;
+        [SerializeField] private float phaseOffset;
         private float currentSpeed;
-        private float phaseOffset;
+
+        private void Awake()
+        {
+            currentSpeed = speed;
+        }
 
         public void Configure(float left, float right, float z, int travelDirection, float cruiseSpeed)
         {

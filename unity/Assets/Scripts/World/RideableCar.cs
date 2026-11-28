@@ -18,20 +18,20 @@ namespace Citygame.World
         private FollowCamera followCamera;
         private bool occupied;
         private Vector2 mobileDriveInput;
-        private Transform cockpitAnchor;
+        [SerializeField] private Transform cockpitAnchor;
         private Transform cameraTarget;
         private bool cockpitView;
-        private Light[] headlights;
+        [SerializeField] private Light[] headlights;
         private bool headlightsOn;
-        private Transform steeringWheel;
-        private Transform[] wheelVisuals;
-        private TextMesh speedDisplay;
+        [SerializeField] private Transform steeringWheel;
+        [SerializeField] private Transform[] wheelVisuals;
+        [SerializeField] private TextMesh speedDisplay;
         private float currentSpeed;
         private float fuelPercent = 100f;
         private float conditionPercent = 100f;
         private Color originalPaint = Color.white;
         private string currentGear = "N";
-        private Transform[] suspensionPivots;
+        [SerializeField] private Transform[] suspensionPivots;
         private readonly RaycastHit[] suspensionHits = new RaycastHit[16];
         private readonly float[] suspensionRest = { -0.18f, -0.18f, -0.18f, -0.18f };
         private float steeringVisual;
@@ -47,7 +47,7 @@ namespace Citygame.World
         public void Repair()
         {
             conditionPercent = 100f;
-            Renderer bodyRenderer = GetComponent<Renderer>();
+            Renderer bodyRenderer = GetComponentInChildren<Renderer>();
             if (bodyRenderer != null) bodyRenderer.material.color = originalPaint;
         }
 
@@ -55,7 +55,7 @@ namespace Citygame.World
 
         public void SetPaint(Color color)
         {
-            Renderer bodyRenderer = GetComponent<Renderer>();
+            Renderer bodyRenderer = GetComponentInChildren<Renderer>();
             originalPaint = color;
             if (bodyRenderer != null) bodyRenderer.material.color = color;
         }
@@ -66,7 +66,7 @@ namespace Citygame.World
             float impact = Mathf.Max(collision.relativeVelocity.magnitude, Mathf.Abs(currentSpeed));
             if (impact < 5f) return;
             conditionPercent = Mathf.Max(0f, conditionPercent - (impact - 4f) * 2.2f);
-            Renderer bodyRenderer = GetComponent<Renderer>();
+            Renderer bodyRenderer = GetComponentInChildren<Renderer>();
             if (bodyRenderer != null)
                 bodyRenderer.material.color = Color.Lerp(new Color(0.55f, 0.12f, 0.08f), originalPaint, conditionPercent / 100f);
         }
@@ -108,7 +108,7 @@ namespace Citygame.World
         {
             Collider carCollider = GetComponent<Collider>();
             carCollider.isTrigger = false;
-            Renderer bodyRenderer = GetComponent<Renderer>();
+            Renderer bodyRenderer = GetComponentInChildren<Renderer>();
             if (bodyRenderer != null) originalPaint = bodyRenderer.material.color;
             body = GetComponent<Rigidbody>();
             if (body == null) body = gameObject.AddComponent<Rigidbody>();
