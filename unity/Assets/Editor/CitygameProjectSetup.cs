@@ -60,6 +60,7 @@ namespace Citygame.Editor
             playerVisual.AddComponent<ProceduralCitizenVisual>();
             playerVisual.AddComponent<CitygameCharacterAssetBinder>();
             player.AddComponent<ThirdPersonMotor>();
+            player.AddComponent<MissionAbilityController>();
 
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
