@@ -27,14 +27,14 @@ namespace Citygame.World
             Cube(root, "Player Home porch step", centre + new Vector3(0f, 0.2f, -7.1f), new Vector3(3.4f, 0.35f, 1.2f), garage);
 
             // Attached garage wing with an open vehicle entrance.
-            Cube(root, "Home Garage left wall", centre + new Vector3(11.2f, 1.6f, 0f), new Vector3(0.35f, 3.2f, 12f), garage);
-            Cube(root, "Home Garage rear wall", centre + new Vector3(14.4f, 1.6f, 5.8f), new Vector3(6.2f, 3.2f, 0.35f), garage);
-            Cube(root, "Home Garage right wall", centre + new Vector3(17.5f, 1.6f, 0f), new Vector3(0.35f, 3.2f, 12f), garage);
-            Cube(root, "Home Garage roof", centre + new Vector3(14.4f, 3.3f, 0f), new Vector3(6.5f, 0.3f, 12f), roof);
-            Cube(root, "Home Garage workbench", centre + new Vector3(14.1f, 0.65f, 4.3f), new Vector3(3.4f, 1.3f, 0.8f), trim);
-            Cube(root, "Home Garage tool cabinet", centre + new Vector3(16.7f, 1f, 3.8f), new Vector3(0.8f, 2f, 1.2f), wall);
-            Cube(root, "Home Garage floor marking left", centre + new Vector3(12.3f, 0.26f, -1f), new Vector3(0.08f, 0.025f, 7.8f), trim);
-            Cube(root, "Home Garage floor marking right", centre + new Vector3(16.4f, 0.26f, -1f), new Vector3(0.08f, 0.025f, 7.8f), trim);
+            Cube(root, "Home Garage left wall", centre + new Vector3(8.6f, 1.6f, 0f), new Vector3(0.35f, 3.2f, 12f), garage);
+            Cube(root, "Home Garage rear wall", centre + new Vector3(11.8f, 1.6f, 5.8f), new Vector3(6.2f, 3.2f, 0.35f), garage);
+            Cube(root, "Home Garage right wall", centre + new Vector3(15f, 1.6f, 0f), new Vector3(0.35f, 3.2f, 12f), garage);
+            Cube(root, "Home Garage roof", centre + new Vector3(11.8f, 3.3f, 0f), new Vector3(6.5f, 0.3f, 12f), roof);
+            Cube(root, "Home Garage workbench", centre + new Vector3(11.5f, 0.65f, 4.3f), new Vector3(3.4f, 1.3f, 0.8f), trim);
+            Cube(root, "Home Garage tool cabinet", centre + new Vector3(14.1f, 1f, 3.8f), new Vector3(0.8f, 2f, 1.2f), wall);
+            Cube(root, "Home Garage floor marking left", centre + new Vector3(9.7f, 0.26f, -1f), new Vector3(0.08f, 0.025f, 7.8f), trim);
+            Cube(root, "Home Garage floor marking right", centre + new Vector3(13.8f, 0.26f, -1f), new Vector3(0.08f, 0.025f, 7.8f), trim);
 
             GameObject entrance = new GameObject("Player Home entrance interaction");
             entrance.transform.SetParent(root, false);
