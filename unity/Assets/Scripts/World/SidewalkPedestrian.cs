@@ -2,13 +2,26 @@ using UnityEngine;
 
 namespace Citygame.World
 {
-    /// <summary>Lightweight sidewalk pedestrian for the greybox scene (no NavMesh required).</summary>
+    /// <summary>
+    /// Ambient sidewalk citizen behaviour: varied walking pace, natural pauses,
+    /// look-around moments and bounded movement. Lightweight for mobile crowds.
+    /// </summary>
     public sealed class SidewalkPedestrian : MonoBehaviour
     {
-        [SerializeField] private float speed = 1.1f;
+        [SerializeField, Min(0.1f)] private float speed = 1.1f;
         [SerializeField] private float minX = -38f;
         [SerializeField] private float maxX = 38f;
         [SerializeField] private float sidewalkZ = 9.5f;
+
+        private int direction = 1;
+        private float phase;
+        private float personalSpeed;
+        private float pauseClock;
+        private float lookYaw;
+        private Quaternion facing;
+        private enum CitizenState { Walking, Pausing, Looking }
+        private CitizenState state;
+
         public void Configure(float left, float right, float sidewalk)
         {
             minX = left;
@@ -16,36 +29,80 @@ namespace Citygame.World
             sidewalkZ = sidewalk;
         }
 
-        private int direction = 1;
-        private float phase;
-
         private void Start()
         {
             phase = Random.Range(0f, 6.28f);
             direction = Random.value > 0.5f ? 1 : -1;
+            personalSpeed = speed * Random.Range(0.72f, 1.32f);
             float groundOffset = GetComponent<ProceduralCitizenVisual>() != null ? 0f : 0.9f;
             transform.position = new Vector3(Random.Range(minX, maxX), groundOffset, sidewalkZ);
+            SetFacing();
+            SchedulePause();
         }
 
         private void Update()
         {
-            float pace = speed * (0.85f + Mathf.Sin(Time.time + phase) * 0.15f);
-            Vector3 step = Vector3.right * direction * pace * Time.deltaTime;
-            Vector3 nextPosition = transform.position + step;
-            // Clamp at the sidewalk endpoints so frame-rate spikes cannot push
-            // pedestrians beyond the walkable strip or cause boundary jitter.
+            if (state == CitizenState.Pausing)
+            {
+                pauseClock -= Time.deltaTime;
+                if (pauseClock <= 0f)
+                {
+                    state = CitizenState.Looking;
+                    pauseClock = Random.Range(0.45f, 1.3f);
+                    lookYaw = Random.Range(-32f, 32f);
+                }
+                return;
+            }
+
+            if (state == CitizenState.Looking)
+            {
+                pauseClock -= Time.deltaTime;
+                Quaternion look = facing * Quaternion.Euler(0f, lookYaw, 0f);
+                transform.rotation = Quaternion.Slerp(transform.rotation, look, 5f * Time.deltaTime);
+                if (pauseClock <= 0f)
+                {
+                    state = CitizenState.Walking;
+                    SetFacing();
+                    SchedulePause();
+                }
+                return;
+            }
+
+            float pace = personalSpeed * (0.92f + Mathf.Sin(Time.time * 0.7f + phase) * 0.08f);
+            Vector3 nextPosition = transform.position + Vector3.right * direction * pace * Time.deltaTime;
             if (nextPosition.x >= maxX)
             {
                 nextPosition.x = maxX;
                 direction = -1;
+                SetFacing();
+                SchedulePause();
             }
             else if (nextPosition.x <= minX)
             {
                 nextPosition.x = minX;
                 direction = 1;
+                SetFacing();
+                SchedulePause();
             }
+
             transform.position = nextPosition;
-            transform.rotation = Quaternion.Euler(0f, direction > 0 ? 90f : -90f, 0f);
+            transform.rotation = Quaternion.Slerp(transform.rotation, facing, 7f * Time.deltaTime);
+        }
+
+        private void SchedulePause()
+        {
+            // Not every citizen pauses at every endpoint; routines remain varied.
+            if (Random.value < 0.58f)
+            {
+                state = CitizenState.Pausing;
+                pauseClock = Random.Range(0.8f, 2.8f);
+            }
+            else state = CitizenState.Walking;
+        }
+
+        private void SetFacing()
+        {
+            facing = Quaternion.Euler(0f, direction > 0 ? 90f : -90f, 0f);
         }
     }
 }
