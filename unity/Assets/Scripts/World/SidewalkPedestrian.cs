@@ -21,6 +21,7 @@ namespace Citygame.World
         private Quaternion facing;
         private enum CitizenState { Walking, Pausing, Looking }
         private CitizenState state;
+        private ProceduralCitizenVisual citizenVisual;
 
         public void Configure(float left, float right, float sidewalk)
         {
@@ -31,6 +32,7 @@ namespace Citygame.World
 
         private void Start()
         {
+            citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>();
             phase = Random.Range(0f, 6.28f);
             direction = Random.value > 0.5f ? 1 : -1;
             personalSpeed = speed * Random.Range(0.72f, 1.32f);
@@ -38,6 +40,7 @@ namespace Citygame.World
             transform.position = new Vector3(Random.Range(minX, maxX), groundOffset, sidewalkZ);
             SetFacing();
             SchedulePause();
+            UpdateLocomotion();
         }
 
         private void Update()
@@ -51,6 +54,7 @@ namespace Citygame.World
                     pauseClock = Random.Range(0.45f, 1.3f);
                     lookYaw = Random.Range(-32f, 32f);
                 }
+                UpdateLocomotion();
                 return;
             }
 
@@ -65,6 +69,7 @@ namespace Citygame.World
                     SetFacing();
                     SchedulePause();
                 }
+                UpdateLocomotion();
                 return;
             }
 
@@ -87,6 +92,13 @@ namespace Citygame.World
 
             transform.position = nextPosition;
             transform.rotation = Quaternion.Slerp(transform.rotation, facing, 7f * Time.deltaTime);
+            UpdateLocomotion();
+        }
+
+        private void UpdateLocomotion()
+        {
+            if (citizenVisual != null)
+                citizenVisual.SetLocomotion(state == CitizenState.Walking);
         }
 
         private void SchedulePause()
