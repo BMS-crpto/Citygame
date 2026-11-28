@@ -292,20 +292,23 @@ namespace Citygame.World
     [DisallowMultipleComponent]
     public sealed class CitygameCharacterAnimationDriver : MonoBehaviour
     {
-        private static readonly int SpeedHash = Animator.StringToHash("Speed");
-        private static readonly int MoveSpeedHash = Animator.StringToHash("MoveSpeed");
-        private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
-        private static readonly int GroundedHash = Animator.StringToHash("Grounded");
+        private static readonly string[] FloatParameterNames =
+            { "Speed", "MoveSpeed", "Velocity", "Forward" };
+        private static readonly string[] MovingParameterNames =
+            { "IsMoving", "Moving", "Walk" };
+        private static readonly string[] GroundedParameterNames =
+            { "Grounded", "IsGrounded" };
 
+        private readonly List<int> speedHashes = new List<int>();
+        private readonly List<int> movingHashes = new List<int>();
+        private readonly List<int> groundedHashes = new List<int>();
+        private readonly List<string> legacyLocomotionClips = new List<string>();
         private Animator animator;
         private Animation legacyAnimation;
-        private string locomotionClip;
-        private bool hasSpeed;
-        private bool hasMoveSpeed;
-        private bool hasIsMoving;
-        private bool hasGrounded;
-        private bool moving;
         private bool bound;
+        private bool lastMoving;
+        private float smoothedSpeed;
+        private float targetSpeed;
 
         public void Bind(Transform characterRoot)
         {
@@ -313,15 +316,28 @@ namespace Citygame.World
 
             animator = characterRoot.GetComponentInChildren<Animator>(true);
             legacyAnimation = characterRoot.GetComponentInChildren<Animation>(true);
-            locomotionClip = null;
-            hasSpeed = hasMoveSpeed = hasIsMoving = hasGrounded = false;
+            speedHashes.Clear();
+            movingHashes.Clear();
+            groundedHashes.Clear();
+            legacyLocomotionClips.Clear();
+            smoothedSpeed = 0f;
+            targetSpeed = 0f;
 
             if (legacyAnimation != null)
             {
                 foreach (AnimationState state in legacyAnimation)
                 {
                     if (state == null || state.clip == null) continue;
-                    if (locomotionClip == null) locomotionClip = state.clip.name;
+                    string clipName = state.clip.name.ToLowerInvariant();
+                    if (clipName.Contains("walk") || clipName.Contains("run") ||
+                        clipName.Contains("locomotion") || clipName.Contains("idle"))
+                        legacyLocomotionClips.Add(state.clip.name);
+                }
+                if (legacyLocomotionClips.Count == 0)
+                {
+                    foreach (AnimationState state in legacyAnimation)
+                        if (state != null && state.clip != null)
+                            legacyLocomotionClips.Add(state.clip.name);
                 }
             }
 
@@ -332,16 +348,15 @@ namespace Citygame.World
                 for (int i = 0; i < parameters.Length; i++)
                 {
                     AnimatorControllerParameter parameter = parameters[i];
-                    if (parameter.type == AnimatorControllerParameterType.Float)
-                    {
-                        if (parameter.nameHash == SpeedHash) hasSpeed = true;
-                        else if (parameter.nameHash == MoveSpeedHash) hasMoveSpeed = true;
-                    }
-                    else if (parameter.type == AnimatorControllerParameterType.Bool)
-                    {
-                        if (parameter.nameHash == IsMovingHash) hasIsMoving = true;
-                        else if (parameter.nameHash == GroundedHash) hasGrounded = true;
-                    }
+                    if (parameter.type == AnimatorControllerParameterType.Float &&
+                        ContainsName(FloatParameterNames, parameter.name))
+                        AddUnique(speedHashes, parameter.nameHash);
+                    else if (parameter.type == AnimatorControllerParameterType.Bool &&
+                        ContainsName(MovingParameterNames, parameter.name))
+                        AddUnique(movingHashes, parameter.nameHash);
+                    else if (parameter.type == AnimatorControllerParameterType.Bool &&
+                        ContainsName(GroundedParameterNames, parameter.name))
+                        AddUnique(groundedHashes, parameter.nameHash);
                 }
             }
             bound = true;
@@ -349,26 +364,74 @@ namespace Citygame.World
 
         public void SetLocomotion(bool isMoving, float normalizedSpeed = 1f)
         {
-            if (!bound || (animator == null && legacyAnimation == null)) return;
+            if (!bound) return;
+            lastMoving = isMoving;
+            targetSpeed = isMoving ? Mathf.Clamp01(normalizedSpeed) : 0f;
 
-            moving = isMoving;
-            float speed = isMoving ? Mathf.Clamp01(normalizedSpeed) : 0f;
-            if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
+            if (animator != null && animator.isActiveAndEnabled &&
+                animator.runtimeAnimatorController != null)
             {
-                if (hasSpeed) animator.SetFloat(SpeedHash, speed, 0.12f, Time.deltaTime);
-                if (hasMoveSpeed) animator.SetFloat(MoveSpeedHash, speed, 0.12f, Time.deltaTime);
-                if (hasIsMoving) animator.SetBool(IsMovingHash, isMoving);
-                if (hasGrounded) animator.SetBool(GroundedHash, true);
+                for (int i = 0; i < speedHashes.Count; i++)
+                    animator.SetFloat(speedHashes[i], targetSpeed, 0.12f, Time.deltaTime);
+                for (int i = 0; i < movingHashes.Count; i++)
+                    animator.SetBool(movingHashes[i], isMoving);
+                for (int i = 0; i < groundedHashes.Count; i++)
+                    animator.SetBool(groundedHashes[i], true);
             }
-            else if (legacyAnimation != null && !string.IsNullOrEmpty(locomotionClip))
+            else if (legacyAnimation != null && legacyLocomotionClips.Count > 0)
             {
-                if (isMoving)
+                string selected = SelectLegacyClip(isMoving);
+                if (!string.IsNullOrEmpty(selected))
                 {
-                    if (!legacyAnimation.IsPlaying(locomotionClip))
-                        legacyAnimation.CrossFade(locomotionClip, 0.18f);
+                    if (isMoving)
+                    {
+                        if (!legacyAnimation.IsPlaying(selected))
+                            legacyAnimation.CrossFade(selected, 0.18f);
+                    }
+                    else if (!legacyAnimation.IsPlaying(selected))
+                    {
+                        legacyAnimation.CrossFade(selected, 0.2f);
+                    }
                 }
-                else if (legacyAnimation.isPlaying) legacyAnimation.Stop();
             }
+        }
+
+        private void Update()
+        {
+            if (!bound || animator == null || !animator.isActiveAndEnabled ||
+                animator.runtimeAnimatorController == null) return;
+            smoothedSpeed = Mathf.MoveTowards(smoothedSpeed, targetSpeed,
+                (targetSpeed > smoothedSpeed ? 5f : 8f) * Time.deltaTime);
+            for (int i = 0; i < speedHashes.Count; i++)
+                animator.SetFloat(speedHashes[i], smoothedSpeed);
+            for (int i = 0; i < movingHashes.Count; i++)
+                animator.SetBool(movingHashes[i], lastMoving);
+        }
+
+        private string SelectLegacyClip(bool moving)
+        {
+            for (int i = 0; i < legacyLocomotionClips.Count; i++)
+            {
+                string candidate = legacyLocomotionClips[i];
+                string lower = candidate.ToLowerInvariant();
+                if (moving && (lower.Contains("walk") || lower.Contains("run") ||
+                    lower.Contains("locomotion"))) return candidate;
+                if (!moving && lower.Contains("idle")) return candidate;
+            }
+            return legacyLocomotionClips[0];
+        }
+
+        private static bool ContainsName(string[] names, string value)
+        {
+            for (int i = 0; i < names.Length; i++)
+                if (string.Equals(names[i], value, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+
+        private static void AddUnique(List<int> values, int hash)
+        {
+            if (!values.Contains(hash)) values.Add(hash);
         }
 
         public bool HasUnityAnimation
