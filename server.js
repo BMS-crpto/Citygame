@@ -6,6 +6,8 @@ const https = require('https');
 const BUILD = require('./public/buildings.js');   // every building you can walk into (shared with the browser)
 const BLD = BUILD.list();
 const { applyPlayerMovement } = require('./lib/multiplayer-movement');
+const { createEmergencyDispatch } = require('./lib/emergency-dispatch');
+const emergencyDispatch = createEmergencyDispatch();
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 function verifyGoogle(token, cb) {
   if (!GOOGLE_CLIENT_ID) return cb(null);
@@ -442,6 +444,7 @@ const FOODC = { x: 1019, z: 192 };               // food counter inside the Gran
 // named places on the city map (all on the road, so nobody lands inside a wall)
 const PLACES = [
   { id: 'bank', name: 'Lagoon Bank', icon: '🏦', x: 32, z: 48 },
+  { id: 'hospital', name: 'Lagos City Hospital', icon: '🚑', x: 96, z: -32 },
   { id: 'mall', name: 'Grand Market Hall', icon: '🛒', x: 32, z: 180 },
   { id: 'dealer', name: 'Elite Auto Gallery', icon: '🚘', x: 32, z: 113 },
   { id: 'vi', name: 'Victoria Island', icon: '🏙️', x: 0, z: -40 },
@@ -518,6 +521,18 @@ function jail(room, p, ms) {
   p.jailUntil = Date.now() + ms;
   p.x = JAIL.x + (Math.random() - 0.5) * 6; p.z = JAIL.z + (Math.random() - 0.5) * 6; p.car = -1; p.inside = null;
   send(p.ws, { t: 'tp', x: p.x, z: p.z });
+}
+function hasNearbyWitness(p) {
+  return NPCS.some(n => (n.place || null) === (p.inside || null) && dist(n, p) <= 24);
+}
+function dispatchPoliceForWitness(room, p, reason) {
+  if (!hasNearbyWitness(p) || p.jailUntil > Date.now()) return false;
+  const event = emergencyDispatch.request({ room, type: 'police', subjectId: p.id, x: p.x, z: p.z, reason });
+  if (!event) return false;
+  p.wantedUntil = Date.now() + 60000;
+  broadcast(room, { t: 'emergency', service: 'police', status: 'dispatched', target: p.id, x: p.x, z: p.z, eta: 7 });
+  send(p.ws, { t: 'toast', text: '🚨 A witness called the police. Officers are on the way.' });
+  return true;
 }
 function cooldown(p, key, ms) { const n = Date.now(); if ((p.cd[key] || 0) > n) return false; p.cd[key] = n + ms; return true; }
 
@@ -652,6 +667,14 @@ const sv = saves[saveKey(room, np)];
       post.comments.push({ id: Date.now() + '-' + p.id, name: p.name, text: reply, ts: now });
       if (post.comments.length > 30) post.comments.shift();
       broadcast(room, { t: 'social_update', post });
+    } else if (m.t === 'emergency') {
+      if (m.service !== 'ambulance') return send(ws, { t: 'toast', text: 'Emergency service unavailable.' });
+      if (p.jailUntil > now || p.travelUntil > now || p.inside) return send(ws, { t: 'toast', text: 'Move outside and finish travelling before requesting an ambulance.' });
+      if (!cooldown(p, 'ambulance_call', 90000)) return send(ws, { t: 'toast', text: 'An ambulance request was already made recently. Please wait.' });
+      const event = emergencyDispatch.request({ room, type: 'ambulance', subjectId: p.id, x: p.x, z: p.z, reason: 'player requested medical assistance' });
+      if (!event) return send(ws, { t: 'toast', text: 'Ambulance dispatch is busy. Please try again shortly.' });
+      broadcast(room, { t: 'emergency', service: 'ambulance', status: 'dispatched', target: p.id, x: p.x, z: p.z, eta: 9 });
+      send(ws, { t: 'toast', text: '🚑 Ambulance requested. Stay nearby until help arrives.' });
     } else if (m.t === 'emote') {
       const em = ['wave','dance','cheer','laugh','heart','flex','sit']; if (!em.includes(m.id)) return;
       if (p.jailUntil > now || p.inside || p.travelUntil > now) return send(ws, { t: 'toast', text: 'You cannot emote right now' });
@@ -871,21 +894,22 @@ const sv = saves[saveKey(room, np)];
       } else if (p.role === 'thief') {
         if (p.inside === 'bank' && dist(p, VAULT) < 7) {
           if (!cooldown(p, 'vault', 60000)) return me('The vault is empty for now, wait...');
-          p.money += 1200; return say(`🚨 ${p.name} robbed the BANK VAULT! (+₦1200)`);
+          p.money += 1200; dispatchPoliceForWitness(room, p, 'bank incident'); return say(`🚨 ${p.name} robbed the BANK VAULT! (+₦1200)`);
         }
         if (p.inside === 'mall' && dist(p, MALLCASH) < 8) {
           if (!cooldown(p, 'shop', 20000)) return me('Cashier was just robbed, wait...');
-          p.money += 400; return say(`💰 ${p.name} robbed the Grand Market cashier! (+₦400)`);
+          p.money += 400; dispatchPoliceForWitness(room, p, 'market incident'); return say(`💰 ${p.name} robbed the Grand Market cashier! (+₦400)`);
         }
         const shop = !p.inside && SHOPS.find(s => dist(s, p) < 11);
         if (shop) {
           if (!cooldown(p, 'shop', 20000)) return me('Shop was just robbed, wait...');
-          p.money += 400; say(`💰 ${p.name} robbed a shop! (+₦400)`);
+          p.money += 400; dispatchPoliceForWitness(room, p, 'street shop incident'); say(`💰 ${p.name} robbed a shop! (+₦400)`);
         } else {
           const v = nearest(room, p, q => free(q) && q.money >= 50 && !(q.ext && q.ext.guardUntil > now), 7);
           if (!v) return me('Go near a shop or a player to rob');
           if (!cooldown(p, 'rob', 8000)) return me('Wait a few seconds...');
           const loot = Math.min(500, Math.floor(v.money * 0.15)); v.money -= loot; p.money += loot;
+          dispatchPoliceForWitness(room, p, 'reported street incident');
           say(`💰 ${p.name} robbed ${v.name} of ₦${loot}!`);
         }
       } else if (p.role === 'nurse') {
@@ -920,6 +944,25 @@ const sv = saves[saveKey(room, np)];
 
 setInterval(() => {
   const now = Date.now();
+  emergencyDispatch.process(now, event => {
+    const R = rooms[event.room];
+    const target = R && R.players && R.players[event.subjectId];
+    if (!target) return;
+    if (event.type === 'police') {
+      if ((target.wantedUntil || 0) <= now || target.jailUntil > now) return;
+      target.wantedUntil = 0;
+      jail(event.room, target, 15000);
+      broadcast(event.room, { t: 'emergency', service: 'police', status: 'resolved', target: target.id });
+      send(target.ws, { t: 'toast', text: '🚓 Police arrived and escorted you to the station. You will be released shortly.' });
+    } else if (event.type === 'ambulance') {
+      const hospital = PLACES.find(place => place.id === 'hospital');
+      if (!hospital) return;
+      target.inside = null; target.car = -1; target.x = hospital.x; target.z = hospital.z;
+      send(target.ws, { t: 'tp', x: target.x, z: target.z });
+      send(target.ws, { t: 'toast', text: '🚑 Paramedics assisted you. You have arrived at Lagos City Hospital.' });
+      broadcast(event.room, { t: 'emergency', service: 'ambulance', status: 'resolved', target: target.id, x: target.x, z: target.z });
+    }
+  });
   simulateBusinessCustomers(now);
   for (const code in rooms) {
     const R = rooms[code];
