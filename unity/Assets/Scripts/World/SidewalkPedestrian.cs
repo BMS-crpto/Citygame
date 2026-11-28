@@ -23,7 +23,8 @@ namespace Citygame.World
         {
             phase = Random.Range(0f, 6.28f);
             direction = Random.value > 0.5f ? 1 : -1;
-            transform.position = new Vector3(Random.Range(minX, maxX), 0.9f, sidewalkZ);
+            float groundOffset = GetComponent<ProceduralCitizenVisual>() != null ? 0f : 0.9f;
+            transform.position = new Vector3(Random.Range(minX, maxX), groundOffset, sidewalkZ);
         }
 
         private void Update()
