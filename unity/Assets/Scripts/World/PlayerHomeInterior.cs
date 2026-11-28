@@ -18,10 +18,10 @@ namespace Citygame.World
             Material white = Mat(new Color(0.86f, 0.86f, 0.81f));
             Material glass = Mat(new Color(0.22f, 0.43f, 0.52f));
 
-            Cube(root.transform, "Home floor", new Vector3(0f, -0.12f, 0f), new Vector3(20f, 0.24f, 14f), floor);
-            Cube(root.transform, "Home rear wall", new Vector3(0f, 2f, 7f), new Vector3(20f, 4f, 0.2f), wall);
+            Cube(root.transform, "Home floor", new Vector3(4f, -0.12f, 0f), new Vector3(28f, 0.24f, 14f), floor);
+            Cube(root.transform, "Home rear wall", new Vector3(4f, 2f, 7f), new Vector3(28f, 4f, 0.2f), wall);
             Cube(root.transform, "Home left wall", new Vector3(-10f, 2f, 0f), new Vector3(0.2f, 4f, 14f), wall);
-            Cube(root.transform, "Home right wall", new Vector3(10f, 2f, 0f), new Vector3(0.2f, 4f, 14f), wall);
+            Cube(root.transform, "Home right wall", new Vector3(18f, 2f, 0f), new Vector3(0.2f, 4f, 14f), wall);
             Cube(root.transform, "Home front left wall", new Vector3(-7.1f, 2f, -7f), new Vector3(5.8f, 4f, 0.2f), wall);
             Cube(root.transform, "Home front right wall", new Vector3(3.5f, 2f, -7f), new Vector3(3f, 4f, 0.2f), wall);
             Cube(root.transform, "Living room rug", new Vector3(-4.4f, 0.025f, 0.1f), new Vector3(6.2f, 0.05f, 4.4f), fabric);
@@ -45,13 +45,13 @@ namespace Citygame.World
             Cube(root.transform, "Bathroom mirror", new Vector3(5.5f, 1.8f, -6.2f), new Vector3(1.5f, 1.5f, 0.08f), glass);
 
             // Attached garage bay has a clear front opening for a vehicle.
-            Cube(root.transform, "Garage floor", new Vector3(5.4f, 0.015f, -1.5f), new Vector3(8.8f, 0.08f, 7.4f), dark);
-            Cube(root.transform, "Garage rear wall", new Vector3(5.4f, 1.8f, 2.2f), new Vector3(8.8f, 3.6f, 0.18f), wall);
-            Cube(root.transform, "Garage side wall", new Vector3(9.8f, 1.8f, -1.5f), new Vector3(0.18f, 3.6f, 7.4f), wall);
-            Cube(root.transform, "Garage workbench", new Vector3(8.6f, 0.65f, 1.3f), new Vector3(1.8f, 1.3f, 0.75f), wood);
-            Cube(root.transform, "Garage tool cabinet", new Vector3(9.1f, 1.2f, -0.2f), new Vector3(0.8f, 2.4f, 1f), fabric);
-            Cube(root.transform, "Garage parking line left", new Vector3(2.1f, 0.08f, -1.4f), new Vector3(0.07f, 0.025f, 6.2f), white);
-            Cube(root.transform, "Garage parking line right", new Vector3(8.7f, 0.08f, -1.4f), new Vector3(0.07f, 0.025f, 6.2f), white);
+            Cube(root.transform, "Garage floor", new Vector3(14f, 0.015f, -1.5f), new Vector3(8f, 0.08f, 7.4f), dark);
+            Cube(root.transform, "Garage rear wall", new Vector3(14f, 1.8f, 2.2f), new Vector3(8f, 3.6f, 0.18f), wall);
+            Cube(root.transform, "Garage side wall", new Vector3(18f, 1.8f, -1.5f), new Vector3(0.18f, 3.6f, 7.4f), wall);
+            Cube(root.transform, "Garage workbench", new Vector3(17f, 0.65f, 1.3f), new Vector3(1.8f, 1.3f, 0.75f), wood);
+            Cube(root.transform, "Garage tool cabinet", new Vector3(17.2f, 1.2f, -0.2f), new Vector3(0.8f, 2.4f, 1f), fabric);
+            Cube(root.transform, "Garage parking line left", new Vector3(11.2f, 0.08f, -1.4f), new Vector3(0.07f, 0.025f, 6.2f), white);
+            Cube(root.transform, "Garage parking line right", new Vector3(16.8f, 0.08f, -1.4f), new Vector3(0.07f, 0.025f, 6.2f), white);
 
             Light light = new GameObject("Home ceiling light").AddComponent<Light>();
             light.transform.SetParent(root.transform, false);
