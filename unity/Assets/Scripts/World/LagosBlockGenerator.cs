@@ -93,6 +93,8 @@ namespace Citygame.World
                 AddWorldAsset(root, "Lagos roadside shop sign", "prop_signboard", new Vector3(-39f, 0f, 16f));
             }
 
+            BuildRoadsideDrainage(root);
+            BuildRoadsideDetails(root, sidewalk, curb);
             BuildGarage(root, concrete, paint);
             BuildPetrolStation(root, concrete, paint);
             BuildAmbientTraffic(root, paint, green);
@@ -108,6 +110,76 @@ namespace Citygame.World
             anchor.transform.localPosition = localPosition;
             CitygameWorldAssetBinder binder = anchor.AddComponent<CitygameWorldAssetBinder>();
             binder.Configure(assetId);
+        }
+
+        private static void BuildRoadsideDrainage(Transform root)
+        {
+            Material channel = MaterialFor(new Color(0.20f, 0.21f, 0.20f));
+            Material grate = MaterialFor(new Color(0.34f, 0.36f, 0.35f));
+            Material concrete = MaterialFor(new Color(0.48f, 0.46f, 0.41f));
+
+            // Open drainage channels run beside the main road sidewalks.
+            // Dark channel beds and segmented covers are visual details only.
+            foreach (int side in new[] { -1, 1 })
+            {
+                float z = side * 8.65f;
+                CreateCube("Lagos roadside drainage channel", root,
+                    new Vector3(0f, 0.015f, z), new Vector3(88f, 0.10f, 0.42f), channel);
+                for (int section = 0; section < 22; section++)
+                {
+                    float x = -42f + section * 4f;
+                    CreateCube("Lagos drainage concrete cover", root,
+                        new Vector3(x, 0.105f, z), new Vector3(3.45f, 0.12f, 0.48f), concrete);
+                    for (int slot = 0; slot < 5; slot++)
+                    {
+                        CreateCube("Drain cover slot", root,
+                            new Vector3(x - 1.25f + slot * 0.62f, 0.17f, z),
+                            new Vector3(0.08f, 0.025f, 0.34f), grate);
+                    }
+                }
+            }
+        }
+
+        private static void BuildRoadsideDetails(Transform root, Material sidewalk, Material curb)
+        {
+            Material bollard = MaterialFor(new Color(0.83f, 0.78f, 0.66f));
+            Material hazard = MaterialFor(new Color(0.88f, 0.30f, 0.08f));
+            Material metal = MaterialFor(new Color(0.25f, 0.27f, 0.28f));
+
+            // Short bollards protect pedestrian edges near the market approaches.
+            foreach (int side in new[] { -1, 1 })
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    float x = -31.5f + i * 7f;
+                    GameObject post = CreateCube("Lagos pedestrian safety bollard", root,
+                        new Vector3(x, 0.48f, side * 6.35f),
+                        new Vector3(0.22f, 0.92f, 0.22f), bollard);
+                    DisableVisualCollider(post);
+                    GameObject band = CreateCube("Bollard reflective band", root,
+                        new Vector3(x, 0.72f, side * 6.35f),
+                        new Vector3(0.23f, 0.12f, 0.23f), hazard);
+                    DisableVisualCollider(band);
+                }
+            }
+
+            // A few low pedestrian rails visually separate busy market corners.
+            foreach (int side in new[] { -1, 1 })
+            {
+                for (int segment = 0; segment < 3; segment++)
+                {
+                    float x = -37f + segment * 3.1f;
+                    CreateCube("Market pedestrian rail", root,
+                        new Vector3(x, 0.62f, side * 9.5f),
+                        new Vector3(2.9f, 0.08f, 0.08f), metal);
+                    for (int post = -1; post <= 1; post += 2)
+                    {
+                        CreateCube("Market rail support", root,
+                            new Vector3(x + post * 1.35f, 0.32f, side * 9.5f),
+                            new Vector3(0.08f, 0.64f, 0.08f), metal);
+                    }
+                }
+            }
         }
 
         private static void BuildGarage(Transform root, Material wall, Material sign)
