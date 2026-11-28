@@ -140,6 +140,103 @@ namespace Citygame.World
         }
     }
 
+    /// <summary>Structured result from validating an imported character before animation binding.</summary>
+    public sealed class CitygameCharacterRigReport
+    {
+        public bool HasRenderableMesh;
+        public bool HasSkinnedMesh;
+        public bool HasSkeleton;
+        public bool HasAnimator;
+        public bool HasAvatar;
+        public bool AvatarValid;
+        public bool HumanoidAvatar;
+        public bool HasController;
+        public int ControllerClipCount;
+        public int LegacyClipCount;
+        public bool AnimationReady;
+        public string Summary;
+        public string Recommendation;
+    }
+
+    /// <summary>
+    /// Inspects each runtime-imported GLB character before its animation driver is
+    /// attached. It deliberately does not fabricate an Avatar or animation clips.
+    /// </summary>
+    public static class CitygameCharacterRigValidator
+    {
+        public static CitygameCharacterRigReport Inspect(Transform root)
+        {
+            CitygameCharacterRigReport result = new CitygameCharacterRigReport();
+            if (root == null)
+            {
+                result.Summary = "FAIL: character root is missing";
+                result.Recommendation = "Repair the model import before assigning animation.";
+                return result;
+            }
+
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+            result.HasRenderableMesh = renderers.Length > 0;
+            SkinnedMeshRenderer[] skinned = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            result.HasSkinnedMesh = skinned.Length > 0;
+            for (int i = 0; i < skinned.Length; i++)
+            {
+                if (skinned[i] != null && skinned[i].sharedMesh != null &&
+                    skinned[i].bones != null && skinned[i].bones.Length > 0)
+                {
+                    result.HasSkeleton = true;
+                    break;
+                }
+            }
+
+            Animator[] animators = root.GetComponentsInChildren<Animator>(true);
+            Animation[] legacy = root.GetComponentsInChildren<Animation>(true);
+            result.HasAnimator = animators.Length > 0;
+            for (int i = 0; i < animators.Length; i++)
+            {
+                Animator candidate = animators[i];
+                if (candidate == null) continue;
+                Avatar avatar = candidate.avatar;
+                if (avatar != null)
+                {
+                    result.HasAvatar = true;
+                    result.AvatarValid |= avatar.isValid;
+                    result.HumanoidAvatar |= avatar.isValid && avatar.isHuman;
+                }
+                RuntimeAnimatorController controller = candidate.runtimeAnimatorController;
+                if (controller != null)
+                {
+                    result.HasController = true;
+                    AnimationClip[] clips = controller.animationClips;
+                    if (clips != null) result.ControllerClipCount += clips.Length;
+                }
+            }
+            for (int i = 0; i < legacy.Length; i++)
+                if (legacy[i] != null) result.LegacyClipCount += legacy[i].GetClipCount();
+
+            bool animatorReady = result.HasAnimator && result.HasAvatar &&
+                result.AvatarValid && result.HasController && result.ControllerClipCount > 0;
+            bool legacyReady = result.LegacyClipCount > 0;
+            result.AnimationReady = result.HasRenderableMesh && (animatorReady || legacyReady);
+
+            result.Summary = "renderers=" + renderers.Length +
+                ", skinnedMeshes=" + skinned.Length +
+                ", skeleton=" + result.HasSkeleton +
+                ", animator=" + result.HasAnimator +
+                ", avatar=" + result.HasAvatar +
+                ", avatarValid=" + result.AvatarValid +
+                ", humanoidAvatar=" + result.HumanoidAvatar +
+                ", controller=" + result.HasController +
+                ", controllerClips=" + result.ControllerClipCount +
+                ", legacyClips=" + result.LegacyClipCount +
+                ", animationReady=" + result.AnimationReady;
+            result.Recommendation = result.AnimationReady
+                ? "Rig passed basic runtime checks; verify retargeting and transitions in Unity Play Mode."
+                : "Check mesh skinning and bone weights, configure a valid Avatar (Humanoid or Generic as appropriate), " +
+                  "assign an Animator Controller containing clips, then retest. A static mesh cannot be animated as a humanoid.";
+            return result;
+        }
+    }
+
     /// <summary>Loads a real GLB character while preserving the procedural fallback.</summary>
     public sealed class CitygameCharacterAssetBinder : MonoBehaviour
     {
@@ -164,20 +261,26 @@ namespace Citygame.World
                 return;
             }
 
-            CitygameCharacterAnimationDriver animationDriver =
-                gameObject.GetComponent<CitygameCharacterAnimationDriver>();
-            if (animationDriver == null)
-                animationDriver = gameObject.AddComponent<CitygameCharacterAnimationDriver>();
-            animationDriver.Bind(modelRoot);
+            CitygameCharacterRigReport report = CitygameCharacterRigValidator.Inspect(modelRoot);
+            Debug.Log("[Citygame Character Validation] " + assetId + ": " + report.Summary, this);
 
-            // Prefer a real imported animation controller when the model provides one.
-            // Keep the procedural animated rig visible as a safe fallback when it does not.
-            Animator importedAnimator = modelRoot.GetComponentInChildren<Animator>(true);
-            Animation importedLegacyAnimation = modelRoot.GetComponentInChildren<Animation>(true);
-            bool hasController = importedAnimator != null && importedAnimator.runtimeAnimatorController != null;
-            bool hasLegacyClip = importedLegacyAnimation != null && importedLegacyAnimation.GetClipCount() > 0;
-            if (hideProceduralFallbackOnSuccess && fallback != null && (hasController || hasLegacyClip))
-                fallback.gameObject.SetActive(false);
+            // Only connect an animation driver after the imported rig has passed
+            // structural checks and contains at least one usable animation clip.
+            if (report.AnimationReady)
+            {
+                CitygameCharacterAnimationDriver animationDriver =
+                    gameObject.GetComponent<CitygameCharacterAnimationDriver>();
+                if (animationDriver == null)
+                    animationDriver = gameObject.AddComponent<CitygameCharacterAnimationDriver>();
+                animationDriver.Bind(modelRoot);
+                if (hideProceduralFallbackOnSuccess && fallback != null)
+                    fallback.gameObject.SetActive(false);
+            }
+            else
+            {
+                Debug.LogWarning("[Citygame Character Validation] " + assetId +
+                    " is not animation-ready. Procedural character remains active. " + report.Recommendation, this);
+            }
         }
     }
 
