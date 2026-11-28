@@ -18,6 +18,8 @@ namespace Citygame.World
         private float personalSpeed;
         private float pauseClock;
         private float lookYaw;
+        private float laneOffset;
+        private float turnBlend = 7f;
         private Quaternion facing;
         private enum CitizenState { Walking, Pausing, Looking }
         private CitizenState state;
@@ -38,8 +40,9 @@ namespace Citygame.World
             phase = Random.Range(0f, 6.28f);
             direction = Random.value > 0.5f ? 1 : -1;
             personalSpeed = speed * Random.Range(0.72f, 1.32f);
-            float groundOffset = GetComponent<ProceduralCitizenVisual>() != null ? 0f : 0.9f;
-            transform.position = new Vector3(Random.Range(minX, maxX), groundOffset, sidewalkZ);
+            laneOffset = Random.Range(-0.28f, 0.28f);
+            float groundOffset = citizenVisual != null ? 0f : 0.9f;
+            transform.position = new Vector3(Random.Range(minX, maxX), groundOffset, sidewalkZ + laneOffset);
             SetFacing();
             SchedulePause();
             UpdateLocomotion();
@@ -93,7 +96,7 @@ namespace Citygame.World
             }
 
             transform.position = nextPosition;
-            transform.rotation = Quaternion.Slerp(transform.rotation, facing, 7f * Time.deltaTime);
+            transform.rotation = Quaternion.Slerp(transform.rotation, facing, turnBlend * Time.deltaTime);
             UpdateLocomotion();
         }
 
@@ -105,6 +108,12 @@ namespace Citygame.World
             bool walking = state == CitizenState.Walking;
             if (citizenVisual != null) citizenVisual.SetLocomotion(walking);
             if (importedAnimation != null) importedAnimation.SetLocomotion(walking, personalSpeed / Mathf.Max(0.1f, speed));
+        }
+
+        private void OnValidate()
+        {
+            if (maxX < minX) maxX = minX;
+            speed = Mathf.Max(0.1f, speed);
         }
 
         private void SchedulePause()
