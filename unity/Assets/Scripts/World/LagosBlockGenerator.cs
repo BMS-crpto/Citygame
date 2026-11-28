@@ -862,6 +862,112 @@ namespace Citygame.World
         private static readonly System.Collections.Generic.Dictionary<Color, Material> MaterialCache =
             new System.Collections.Generic.Dictionary<Color, Material>();
 
+        private sealed class SurfaceTextureSet
+        {
+            public Texture2D albedo;
+            public Texture2D normal;
+            public float tiling;
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<int, SurfaceTextureSet> SurfaceTextures =
+            new System.Collections.Generic.Dictionary<int, SurfaceTextureSet>();
+
+        // Generate compact, tileable surface detail at runtime. These maps are shared
+        // by the material cache, so the city gains texture variation without creating
+        // a separate texture for every window, curb or building part.
+        private static SurfaceTextureSet GetSurfaceTextures(int surfaceType)
+        {
+            if (SurfaceTextures.TryGetValue(surfaceType, out SurfaceTextureSet existing) &&
+                existing != null && existing.albedo != null && existing.normal != null)
+                return existing;
+
+            int quality = QualitySettings.GetQualityLevel();
+            int size = quality >= 2 ? 256 : quality == 1 ? 128 : 64;
+            Texture2D albedo = new Texture2D(size, size, TextureFormat.RGBA32, true, false);
+            Texture2D normal = new Texture2D(size, size, TextureFormat.RGBA32, true, true);
+            albedo.name = "Citygame shared surface albedo " + surfaceType;
+            normal.name = "Citygame shared surface normal " + surfaceType;
+            albedo.wrapMode = TextureWrapMode.Repeat;
+            normal.wrapMode = TextureWrapMode.Repeat;
+            albedo.filterMode = FilterMode.Trilinear;
+            normal.filterMode = FilterMode.Trilinear;
+            albedo.anisoLevel = 4;
+            normal.anisoLevel = 4;
+
+            float[,] heights = new float[size, size];
+            Color32[] albedoPixels = new Color32[size * size];
+            Color32[] normalPixels = new Color32[size * size];
+            float frequency = surfaceType == 0 ? 7.5f : surfaceType == 2 ? 5.5f : 4.2f;
+            float detailFrequency = surfaceType == 0 ? 31f : 19f;
+            float seed = surfaceType * 17.31f + 4.7f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (float)x / size;
+                    float v = (float)y / size;
+                    float broad = Mathf.PerlinNoise(u * frequency + seed, v * frequency + seed * 0.37f);
+                    float detail = Mathf.PerlinNoise(u * detailFrequency + seed * 1.7f, v * detailFrequency + seed);
+                    float grain = (Mathf.PerlinNoise(u * size * 0.42f + seed, v * size * 0.42f + seed * 2f) - 0.5f);
+                    float h = broad * 0.62f + detail * 0.28f + grain * 0.10f;
+                    heights[x, y] = h;
+
+                    float variation = 0.91f + h * (surfaceType == 0 ? 0.17f : 0.13f);
+                    if (surfaceType == 2)
+                        variation *= 0.96f + detail * 0.08f;
+                    byte shade = (byte)Mathf.Clamp(Mathf.RoundToInt(variation * 255f), 0, 255);
+                    int index = y * size + x;
+                    albedoPixels[index] = new Color32(shade, shade, shade, 255);
+                }
+            }
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    int left = (x + size - 1) % size;
+                    int right = (x + 1) % size;
+                    int down = (y + size - 1) % size;
+                    int up = (y + 1) % size;
+                    float dx = (heights[right, y] - heights[left, y]) * (surfaceType == 0 ? 1.7f : 1.15f);
+                    float dy = (heights[x, up] - heights[x, down]) * (surfaceType == 0 ? 1.7f : 1.15f);
+                    Vector3 n = new Vector3(-dx, -dy, 1f).normalized;
+                    normalPixels[y * size + x] = new Color32(
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((n.x * 0.5f + 0.5f) * 255f), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((n.y * 0.5f + 0.5f) * 255f), 0, 255),
+                        (byte)Mathf.Clamp(Mathf.RoundToInt((n.z * 0.5f + 0.5f) * 255f), 0, 255), 255);
+                }
+            }
+
+            albedo.SetPixels32(albedoPixels);
+            normal.SetPixels32(normalPixels);
+            albedo.Apply(true, true);
+            normal.Apply(true, true);
+
+            SurfaceTextureSet created = new SurfaceTextureSet
+            {
+                albedo = albedo,
+                normal = normal,
+                tiling = surfaceType == 0 ? 4f : surfaceType == 2 ? 2.5f : 2f
+            };
+            SurfaceTextures[surfaceType] = created;
+            return created;
+        }
+
+        private static int SelectSurfaceType(Color color)
+        {
+            float max = Mathf.Max(color.r, Mathf.Max(color.g, color.b));
+            float min = Mathf.Min(color.r, Mathf.Min(color.g, color.b));
+            float brightness = (color.r + color.g + color.b) / 3f;
+            float saturation = max <= 0.001f ? 0f : (max - min) / max;
+
+            if (brightness < 0.27f && saturation < 0.42f) return 0; // asphalt / dark paving
+            if (color.g > color.r * 1.18f && color.g > color.b * 1.12f) return 2; // planted areas
+            if (saturation < 0.18f) return 1; // concrete / stone
+            return 3; // painted plaster / masonry
+        }
+
         private static Material MaterialFor(Color color)
         {
             if (MaterialCache.TryGetValue(color, out Material cached) && cached != null)
@@ -873,7 +979,29 @@ namespace Citygame.World
 
             Material material = new Material(shader);
             material.color = color;
-            material.name = "Citygame shared material " + color;
+            material.name = "Citygame shared textured material " + color;
+
+            SurfaceTextureSet maps = GetSurfaceTextures(SelectSurfaceType(color));
+            if (material.HasProperty("_BaseMap"))
+            {
+                material.SetTexture("_BaseMap", maps.albedo);
+                material.SetTextureScale("_BaseMap", Vector2.one * maps.tiling);
+            }
+            else if (material.HasProperty("_MainTex"))
+            {
+                material.SetTexture("_MainTex", maps.albedo);
+                material.mainTextureScale = Vector2.one * maps.tiling;
+            }
+
+            if (material.HasProperty("_BumpMap"))
+            {
+                material.SetTexture("_BumpMap", maps.normal);
+                material.SetFloat("_BumpScale", 0.28f);
+                material.EnableKeyword("_NORMALMAP");
+            }
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", SelectSurfaceType(color) == 0 ? 0.08f : 0.02f);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", SelectSurfaceType(color) == 0 ? 0.18f : 0.28f);
+
             MaterialCache[color] = material;
             return material;
         }
