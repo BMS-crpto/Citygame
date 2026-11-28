@@ -8,6 +8,13 @@ namespace Citygame.World
     {
         private void Awake()
         {
+            // CreateCube supplies the original traffic-car dimensions as root scale.
+            // Move those dimensions onto the root collider before building unit-scale details.
+            Vector3 dimensions = transform.localScale;
+            BoxCollider rootCollider = GetComponent<BoxCollider>();
+            if (rootCollider != null) rootCollider.size = Vector3.Scale(rootCollider.size, dimensions);
+            transform.localScale = Vector3.one;
+
             Renderer baseRenderer = GetComponent<Renderer>();
             Color paint = baseRenderer != null ? baseRenderer.material.color : new Color(0.12f, 0.2f, 0.3f);
             if (baseRenderer != null) baseRenderer.enabled = false;
