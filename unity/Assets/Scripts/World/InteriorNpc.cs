@@ -13,10 +13,12 @@ namespace Citygame.World
         private float personalSpeed;
         private float lookClock;
         private ProceduralCitizenVisual citizenVisual;
+        private CitygameCharacterAnimationDriver importedAnimation;
 
         private void Start()
         {
             citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>();
+            importedAnimation = GetComponentInChildren<CitygameCharacterAnimationDriver>();
             personalSpeed = moveSpeed * Random.Range(0.75f, 1.3f);
             pauseClock = Random.Range(0.2f, 1.4f);
             ChooseDestination();
@@ -61,6 +63,7 @@ namespace Citygame.World
         private void UpdateLocomotion(bool moving)
         {
             if (citizenVisual != null) citizenVisual.SetLocomotion(moving);
+            if (importedAnimation != null) importedAnimation.SetLocomotion(moving, personalSpeed / Mathf.Max(0.1f, moveSpeed));
         }
 
         private void ChooseDestination()
