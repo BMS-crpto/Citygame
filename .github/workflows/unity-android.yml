@@ -62,21 +62,24 @@ jobs:
           projectPath: unity
           targetPlatform: Android
           buildName: Citygame
+          buildMethod: Citygame.Editor.CitygameAndroidBuild.Build
           unityVersion: 6000.0.32f1
           allowDirtyBuild: true
 
       - name: Verify Android build output
         shell: bash
         run: |
-          if ! find build -type f \\( -name '*.apk' -o -name '*.aab' \\) -print -quit | grep -q .; then
-            echo "::error::Unity completed without producing an APK or AAB artifact."
+          if [ ! -s build/Android/Citygame.apk ]; then
+            echo "::error::Unity did not produce the expected non-empty build/Android/Citygame.apk file."
+            find build -maxdepth 4 -type f -print || true
             exit 1
           fi
+          echo "Android APK verified: $(du -h build/Android/Citygame.apk | cut -f1)"
 
       - name: Upload Android build artifact
         uses: actions/upload-artifact@v4
         with:
           name: Citygame-Android
-          path: build
+          path: build/Android/Citygame.apk
           if-no-files-found: error
           retention-days: 7
