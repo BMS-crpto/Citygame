@@ -12,12 +12,15 @@ namespace Citygame.World
         private float pauseClock;
         private float personalSpeed;
         private float lookClock;
+        private ProceduralCitizenVisual citizenVisual;
 
         private void Start()
         {
+            citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>();
             personalSpeed = moveSpeed * Random.Range(0.75f, 1.3f);
             pauseClock = Random.Range(0.2f, 1.4f);
             ChooseDestination();
+            UpdateLocomotion(false);
         }
 
         private void Update()
@@ -30,6 +33,7 @@ namespace Citygame.World
                     lookClock -= Time.deltaTime;
                     transform.Rotate(0f, Mathf.Sin(Time.time * 1.7f) * 12f * Time.deltaTime, 0f);
                 }
+                UpdateLocomotion(false);
                 return;
             }
 
@@ -44,12 +48,19 @@ namespace Citygame.World
             if (direction.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
 
-            if (Vector3.Distance(position, target) < 0.15f)
+            bool moving = Vector3.Distance(position, target) >= 0.15f;
+            UpdateLocomotion(moving);
+            if (!moving)
             {
                 pauseClock = Random.Range(1.2f, 3.8f);
                 lookClock = Random.Range(0.25f, pauseClock);
                 ChooseDestination();
             }
+        }
+
+        private void UpdateLocomotion(bool moving)
+        {
+            if (citizenVisual != null) citizenVisual.SetLocomotion(moving);
         }
 
         private void ChooseDestination()
