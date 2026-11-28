@@ -53,6 +53,11 @@ namespace Citygame.Editor
             controller.height = 1.8f;
             controller.radius = 0.38f;
             controller.center = Vector3.zero;
+            player.GetComponent<Renderer>().enabled = false;
+            GameObject playerVisual = new GameObject("Player Character Visual");
+            playerVisual.transform.SetParent(player.transform, false);
+            playerVisual.transform.localPosition = new Vector3(0f, -1f, 0f);
+            playerVisual.AddComponent<ProceduralCitizenVisual>();
             player.AddComponent<ThirdPersonMotor>();
 
             GameObject cameraObject = new GameObject("Main Camera");
