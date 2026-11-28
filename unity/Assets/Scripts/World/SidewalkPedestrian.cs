@@ -99,6 +99,9 @@ namespace Citygame.World
 
         private void UpdateLocomotion()
         {
+            if (citizenVisual == null) citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>(true);
+            if (importedAnimation == null)
+                importedAnimation = GetComponentInChildren<CitygameCharacterAnimationDriver>(true);
             bool walking = state == CitizenState.Walking;
             if (citizenVisual != null) citizenVisual.SetLocomotion(walking);
             if (importedAnimation != null) importedAnimation.SetLocomotion(walking, personalSpeed / Mathf.Max(0.1f, speed));
