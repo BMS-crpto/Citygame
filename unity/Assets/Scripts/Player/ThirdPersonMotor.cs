@@ -30,7 +30,8 @@ namespace Citygame.Player
 
         private void Awake()
         {
-            controller = GetComponent<CharacterController>();\n            if (animator == null) animator = GetComponentInChildren<Animator>();
+            controller = GetComponent<CharacterController>();
+            if (animator == null) animator = GetComponentInChildren<Animator>();
             if (cameraTransform == null && Camera.main != null)
                 cameraTransform = Camera.main.transform;
         }
@@ -68,7 +69,8 @@ namespace Citygame.Player
             verticalVelocity += gravity * Time.deltaTime;
             Vector3 velocity = move * speed;
             velocity.y = verticalVelocity;
-            controller.Move(velocity * Time.deltaTime);\n            UpdateAnimator(input, sprint);
+            controller.Move(velocity * Time.deltaTime);
+            UpdateAnimator(input, sprint);
         }
 
         private void UpdateAnimator(Vector2 input, bool sprint)

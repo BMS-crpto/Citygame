@@ -859,6 +859,5 @@ namespace Citygame.Game
             motor.transform.SetPositionAndRotation(save.playerPosition, Quaternion.Euler(save.playerEulerAngles));
             if (controller != null) controller.enabled = true;
         }
-        }
     }
 }
