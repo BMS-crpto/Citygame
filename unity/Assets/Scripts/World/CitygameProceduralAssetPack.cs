@@ -49,6 +49,18 @@ namespace Citygame.World
         private static void Cylinder(Transform root, string name, Vector3 p, Vector3 s, Material m)
         { Part(root, name, PrimitiveType.Cylinder, p, s, m); }
 
+        private static Color OutfitColor(int index)
+        {
+            switch (index % 5)
+            {
+                case 0: return new Color(.12f, .24f, .48f);
+                case 1: return new Color(.62f, .12f, .10f);
+                case 2: return new Color(.10f, .38f, .22f);
+                case 3: return new Color(.82f, .66f, .30f);
+                default: return new Color(.78f, .78f, .72f);
+            }
+        }
+
         public static bool Build(string id, Transform root)
         {
             if (root == null || string.IsNullOrEmpty(id)) return false;
@@ -213,6 +225,50 @@ namespace Citygame.World
                 case "prop_waste_bin":
                     Part(root, "Waste bin body", PrimitiveType.Cylinder, new Vector3(0, .48f, 0), new Vector3(.72f, .96f, .72f), dark);
                     Part(root, "Waste bin lid", PrimitiveType.Cylinder, new Vector3(0, .98f, 0), new Vector3(.78f, .08f, .78f), metal);
+                    break;
+                case "prop_barber_chair":
+                    Box(root, "Barber chair seat", new Vector3(0, .72f, 0), new Vector3(.85f, .2f, .9f), dark);
+                    Box(root, "Barber chair back", new Vector3(0, 1.18f, -.34f), new Vector3(.85f, .9f, .18f), dark);
+                    Box(root, "Barber chair headrest", new Vector3(0, 1.72f, -.34f), new Vector3(.38f, .28f, .16f), fabric);
+                    Cylinder(root, "Barber chair column", new Vector3(0, .34f, 0), new Vector3(.16f, .65f, .16f), metal);
+                    Cylinder(root, "Barber chair base", new Vector3(0, .06f, 0), new Vector3(.72f, .12f, .72f), metal);
+                    for (int side = -1; side <= 1; side += 2)
+                        Box(root, "Barber chair armrest", new Vector3(side * .48f, .91f, -.02f), new Vector3(.12f, .12f, .68f), metal);
+                    break;
+                case "prop_clothing_rack":
+                    Cylinder(root, "Clothing rack left post", new Vector3(-1.1f, .95f, 0), new Vector3(.055f, 1.9f, .055f), metal);
+                    Cylinder(root, "Clothing rack right post", new Vector3(1.1f, .95f, 0), new Vector3(.055f, 1.9f, .055f), metal);
+                    Box(root, "Clothing rack top rail", new Vector3(0, 1.88f, 0), new Vector3(2.3f, .07f, .07f), metal);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Material garment = Make(OutfitColor(i));
+                        Box(root, "Hanging clothing item", new Vector3(-.8f + i * .4f, 1.36f, 0), new Vector3(.29f, .78f, .12f), garment);
+                    }
+                    break;
+                case "prop_grocery_crate":
+                    Box(root, "Grocery crate base", new Vector3(0, .22f, 0), new Vector3(.9f, .12f, .72f), accent);
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        Box(root, "Grocery crate long wall", new Vector3(0, .48f, side * .34f), new Vector3(.9f, .42f, .08f), accent);
+                        Box(root, "Grocery crate short wall", new Vector3(side * .42f, .48f, 0), new Vector3(.08f, .42f, .72f), accent);
+                    }
+                    break;
+                case "prop_tool_cart":
+                    Box(root, "Tool cart body", new Vector3(0, .62f, 0), new Vector3(1.1f, .72f, .62f), accent);
+                    Box(root, "Tool cart top", new Vector3(0, 1.02f, 0), new Vector3(1.16f, .08f, .68f), metal);
+                    for (int x = -1; x <= 1; x += 2)
+                        for (int z = -1; z <= 1; z += 2)
+                            Cylinder(root, "Tool cart wheel", new Vector3(x * .42f, .12f, z * .22f), new Vector3(.13f, .09f, .13f), dark);
+                    break;
+                case "prop_car_wash_vacuum":
+                    Cylinder(root, "Car wash vacuum body", new Vector3(0, .65f, 0), new Vector3(.58f, 1.3f, .58f), accent);
+                    Cylinder(root, "Vacuum motor cap", new Vector3(0, 1.34f, 0), new Vector3(.64f, .12f, .64f), dark);
+                    Box(root, "Vacuum hose", new Vector3(.43f, .75f, .08f), new Vector3(.55f, .07f, .07f), dark);
+                    break;
+                case "prop_signboard":
+                    Box(root, "Shop signboard face", new Vector3(0, 1.45f, 0), new Vector3(2.8f, .85f, .12f), accent);
+                    for (int side = -1; side <= 1; side += 2)
+                        Box(root, "Shop signboard support", new Vector3(side * 1.1f, .68f, 0), new Vector3(.08f, 1.4f, .08f), metal);
                     break;
                 default:
                     return false;
