@@ -273,7 +273,7 @@ namespace Citygame.Game
             if (!interiorActive && !playerHomeInteriorActive && nearbyPlayerHome != null)
             {
                 string homeAction = save.ownsPlayerHome ? "ENTER MY HOME" : "BUY HOME · ₦750,000";
-                if (GUI.Button(new Rect(Screen.width - 210f, Screen.height - button * 5.0f, 198f, 48f), homeAction))
+                if (GUI.Button(new Rect(Screen.width - 210f, Mathf.Max(160f, Screen.height - button * 5.0f), 198f, 48f), homeAction))
                 {
                     if (!save.ownsPlayerHome) PurchasePlayerHome();
                     else EnterPlayerHome();
