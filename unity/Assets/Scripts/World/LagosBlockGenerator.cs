@@ -666,6 +666,66 @@ namespace Citygame.World
                     new Vector3(0.09f, groundFloorHeight, 0.09f), trim);
             }
 
+            // Add recognizable Lagos residential/commercial rooftop equipment and
+            // facade-mounted cooling units. All details are visual-only.
+            Material acBody = MaterialFor(new Color(0.78f, 0.80f, 0.78f));
+            Material acGrille = MaterialFor(new Color(0.24f, 0.27f, 0.28f));
+            Material roofTrim = MaterialFor(new Color(0.56f, 0.53f, 0.47f));
+            float facadeY = position.y + groundFloorHeight + 0.72f;
+            for (int unit = -1; unit <= 1; unit += 2)
+            {
+                Vector3 acPosition = new Vector3(position.x + unit * size.x * 0.31f,
+                    facadeY, frontZ - 0.16f);
+                GameObject ac = CreateCube(name + " exterior AC condenser", root,
+                    acPosition, new Vector3(0.72f, 0.48f, 0.34f), acBody);
+                GameObject grille = CreateCube(name + " AC front grille", root,
+                    acPosition + new Vector3(0f, 0f, -0.19f),
+                    new Vector3(0.43f, 0.30f, 0.035f), acGrille);
+                DisableVisualCollider(ac);
+                DisableVisualCollider(grille);
+            }
+
+            // Low parapet around the roofline gives flat-roof buildings a
+            // finished silhouette common to many urban Lagos properties.
+            float roofY = position.y + size.y;
+            CreateCube(name + " roof parapet front", root,
+                new Vector3(position.x, roofY + 0.18f, frontZ),
+                new Vector3(size.x, 0.36f, 0.2f), roofTrim);
+            CreateCube(name + " roof parapet rear", root,
+                new Vector3(position.x, roofY + 0.18f, position.z + size.z * 0.5f),
+                new Vector3(size.x, 0.36f, 0.2f), roofTrim);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreateCube(name + " roof parapet side", root,
+                    new Vector3(position.x + side * size.x * 0.5f, roofY + 0.18f, position.z),
+                    new Vector3(0.2f, 0.36f, size.z), roofTrim);
+            }
+
+            // A compact rooftop water tank and stand add a distinct local
+            // architectural detail without introducing another imported asset.
+            if (size.y >= 5f)
+            {
+                Material tankMaterial = MaterialFor(new Color(0.20f, 0.31f, 0.43f));
+                Material standMaterial = MaterialFor(new Color(0.25f, 0.26f, 0.27f));
+                Vector3 tankCentre = new Vector3(position.x + size.x * 0.27f,
+                    roofY + 1.05f, position.z + size.z * 0.18f);
+                GameObject tank = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                tank.name = name + " rooftop water tank";
+                tank.transform.SetParent(root, false);
+                tank.transform.position = tankCentre + root.position;
+                tank.transform.localScale = new Vector3(1.15f, 1.05f, 1.15f);
+                tank.GetComponent<Renderer>().sharedMaterial = tankMaterial;
+                DisableVisualCollider(tank);
+                for (int leg = -1; leg <= 1; leg += 2)
+                for (int depth = -1; depth <= 1; depth += 2)
+                {
+                    GameObject support = CreateCube(name + " water tank stand",
+                        root, tankCentre + new Vector3(leg * 0.42f, -0.72f, depth * 0.42f),
+                        new Vector3(0.09f, 0.72f, 0.09f), standMaterial);
+                    DisableVisualCollider(support);
+                }
+            }
+
             // Narrow upper-floor balcony ledges with rails add depth without
             // requiring expensive transparent materials or extra lighting.
             if (size.y >= 5f)
