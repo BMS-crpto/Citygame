@@ -38,3 +38,9 @@ https://github.com/BMS-crpto/Citygame/pull/1
 - Several .glb files in public/models are not referenced by the client (beach, bikerack, highway, stage, stalls, rifle, soldier,
   businessman, tshirt, phone, dumpster, dominus, bmw_m4...). bmw_m4_competition_m_package.glb alone is 22 MB. Remove if unused.
 - Client loads Three.js r128 and Google Fonts from CDNs.
+## Emergency dispatch update — 2026-11-28
+- Added server-side emergency dispatch state for police and ambulance calls, including response delays, duplicate-call cooldowns, and room/subject isolation.
+- Witnessed in-game theft can trigger a police dispatch. If the suspect remains wanted when the response arrives, the server applies the existing short jail/escort flow.
+- Added a mobile **Call Ambulance** control. The ambulance response moves the player to the Lagos City Hospital map location and sends dispatch status updates.
+- This is an initial browser-server simulation, not a finished emergency-services feature: visible emergency vehicles, siren/light effects, paramedic/police NPC models and animations, clinic interior, and detailed medical gameplay remain outstanding.
+- Unity has not yet been connected to this dispatch protocol. No Unity build or device test is claimed.
