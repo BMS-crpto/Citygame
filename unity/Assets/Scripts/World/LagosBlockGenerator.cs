@@ -88,6 +88,9 @@ namespace Citygame.World
                 AddWorldAsset(root, "Lagos corner shopfront model", "environment_shopfront", new Vector3(42f, 0f, 13f));
                 AddWorldAsset(root, "Lagos roadside waste container", "prop_dumpster", new Vector3(28f, 0f, -15f));
                 AddWorldAsset(root, "Lagos bicycle rack", "prop_bikerack", new Vector3(-24f, 0f, 7.5f));
+                AddWorldAsset(root, "Lagos bus stop bench", "prop_bench", new Vector3(31f, 0f, 7.6f));
+                AddWorldAsset(root, "Lagos market waste bin", "prop_waste_bin", new Vector3(-36f, 0f, 7.8f));
+                AddWorldAsset(root, "Lagos roadside shop sign", "prop_signboard", new Vector3(-39f, 0f, 16f));
             }
 
             BuildGarage(root, concrete, paint);
