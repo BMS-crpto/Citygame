@@ -793,7 +793,7 @@ test('Unity OSM importer falls back only when road mesh creation succeeds and cl
 test('browser game exposes the ambulance request control and server dispatch integration', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-  assert.match(html, /id='ambulanceCall'/);
+  assert.match(html, /button\.id='ambulanceCall'/);
   assert.match(html, /t:'emergency',service:'ambulance'/);
   assert.match(server, /dispatchPoliceForWitness/);
   assert.match(server, /emergencyDispatch\.process/);
