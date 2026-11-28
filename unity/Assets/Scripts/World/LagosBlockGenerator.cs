@@ -209,6 +209,10 @@ namespace Citygame.World
                 case VehicleStyle.Taxi: car.transform.localScale = new Vector3(1.02f, 1f, 1.02f); break;
             }
             RideableCar rideable = car.AddComponent<Citygame.World.RideableCar>();
+            rideable.ConfigureVehicleClass(style == VehicleStyle.Suv ? "SUV" :
+                style == VehicleStyle.Bus ? "BUS" :
+                style == VehicleStyle.Sports ? "SPORTS" :
+                style == VehicleStyle.Taxi ? "TAXI" : "SEDAN");
 
             Material glass = GlassMaterial();
             Material rubber = MaterialFor(new Color(0.035f, 0.04f, 0.045f));
@@ -226,17 +230,69 @@ namespace Citygame.World
                 display.SetColor("_EmissionColor", new Color(0.04f, 0.42f, 0.52f));
             }
 
+            // Distinct silhouettes for each vehicle class while keeping a shared lightweight base.
+            if (style == VehicleStyle.Suv)
+            {
+                CreateCarPart(name + " SUV raised roof", car.transform, new Vector3(-0.12f, 1.22f, 0f), new Vector3(1.95f, 0.16f, 1.55f), bodyMaterial);
+                CreateCarPart(name + " SUV rear spare-wheel cover", car.transform, new Vector3(-1.82f, 0.38f, 0f), new Vector3(0.16f, 0.58f, 0.58f), rubber);
+                CreateCarPart(name + " SUV roof rails", car.transform, new Vector3(-0.08f, 1.34f, 0f), new Vector3(1.65f, 0.055f, 1.25f), alloy);
+            }
+            else if (style == VehicleStyle.Sports)
+            {
+                CreateCarPart(name + " sports rear spoiler", car.transform, new Vector3(-1.42f, 0.68f, 0f), new Vector3(0.16f, 0.12f, 1.42f), bodyMaterial);
+                CreateCarPart(name + " sports front splitter", car.transform, new Vector3(1.82f, -0.22f, 0f), new Vector3(0.3f, 0.055f, 1.62f), metal);
+                CreateCarPart(name + " sports side skirt left", car.transform, new Vector3(0f, -0.16f, -0.91f), new Vector3(1.55f, 0.09f, 0.08f), bodyMaterial);
+                CreateCarPart(name + " sports side skirt right", car.transform, new Vector3(0f, -0.16f, 0.91f), new Vector3(1.55f, 0.09f, 0.08f), bodyMaterial);
+            }
+            else if (style == VehicleStyle.Bus)
+            {
+                for (int row = 0; row < 4; row++)
+                for (int side = -1; side <= 1; side += 2)
+                    CreateCarPart(name + " bus passenger window", car.transform,
+                        new Vector3(0.92f - row * 0.62f, 0.83f, side * 0.91f),
+                        new Vector3(0.48f, 0.52f, 0.035f), glass);
+                CreateCarPart(name + " bus destination board", car.transform,
+                    new Vector3(1.78f, 0.76f, 0f), new Vector3(0.045f, 0.2f, 0.92f), display);
+                CreateCarPart(name + " bus roof cap", car.transform,
+                    new Vector3(-0.12f, 1.28f, 0f), new Vector3(2.25f, 0.14f, 1.75f), bodyMaterial);
+            }
+
             // Open framed cabin: glass panels leave the dashboard and seats visible.
             CreateCarPart(name + " windshield", car.transform, new Vector3(0.78f, 0.79f, 0f), new Vector3(0.07f, 0.62f, 1.34f), glass);
             CreateCarPart(name + " rear window", car.transform, new Vector3(-1.02f, 0.79f, 0f), new Vector3(0.07f, 0.58f, 1.28f), glass);
             for (int side = -1; side <= 1; side += 2)
             {
+                // Four hinged side doors, each with a framed window and interior trim.
                 CreateCarPart(name + " side window", car.transform, new Vector3(-0.1f, 0.82f, side * 0.72f), new Vector3(1.55f, 0.52f, 0.045f), glass);
                 CreateCarPart(name + " cabin pillar", car.transform, new Vector3(-0.1f, 0.83f, side * 0.75f), new Vector3(1.7f, 0.08f, 0.09f), bodyMaterial);
                 CreateCarPart(name + " door inner trim", car.transform, new Vector3(-0.08f, 0.28f, side * 0.77f), new Vector3(1.62f, 0.42f, 0.1f), interior);
                 CreateCarPart(name + " door armrest", car.transform, new Vector3(-0.05f, 0.49f, side * 0.79f), new Vector3(0.62f, 0.07f, 0.12f), metal);
                 CreateCarPart(name + " door handle", car.transform, new Vector3(-0.52f, 0.43f, side * 0.85f), new Vector3(0.2f, 0.045f, 0.035f), alloy);
             }
+            Transform[] doorHinges = new Transform[4];
+            int doorIndex = 0;
+            for (int side = -1; side <= 1; side += 2)
+            for (int door = 0; door < 2; door++)
+            {
+                float hingeX = door == 0 ? 0.58f : -0.72f;
+                GameObject hinge = new GameObject(name + " animated " + (door == 0 ? "front" : "rear") + " door hinge");
+                hinge.transform.SetParent(car.transform, false);
+                hinge.transform.localPosition = new Vector3(hingeX, 0.28f, side * 0.79f);
+                float panelLength = door == 0 ? 0.92f : 0.78f;
+                CreateCarPart(name + " door outer panel", hinge.transform,
+                    new Vector3(-panelLength * 0.5f, 0f, side * 0.025f),
+                    new Vector3(panelLength, 0.42f, 0.07f), bodyMaterial);
+                CreateCarPart(name + " door glass", hinge.transform,
+                    new Vector3(-panelLength * 0.5f, 0.36f, side * 0.02f),
+                    new Vector3(panelLength * 0.92f, 0.34f, 0.035f), glass);
+                CreateCarPart(name + " door handle", hinge.transform,
+                    new Vector3(-panelLength * 0.72f, 0.12f, side * 0.07f),
+                    new Vector3(0.13f, 0.045f, 0.025f), alloy);
+                doorHinges[doorIndex++] = hinge.transform;
+            }
+            CarDoorController doorController = car.AddComponent<CarDoorController>();
+            doorController.Configure(doorHinges);
+
             CreateCarPart(name + " roof", car.transform, new Vector3(-0.12f, 1.09f, 0f), new Vector3(1.72f, 0.12f, 1.48f), bodyMaterial);
             if (style == VehicleStyle.Taxi)
                 CreateCarPart(name + " taxi roof sign", car.transform, new Vector3(0.05f, 1.2f, 0f), new Vector3(0.48f, 0.12f, 0.34f), headlamp);
