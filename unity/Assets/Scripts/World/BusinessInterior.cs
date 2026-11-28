@@ -103,13 +103,17 @@ namespace Citygame.World
         {
             for (int i = 0; i < count; i++)
             {
-                GameObject npc = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                npc.name = i == 0 ? "Interior staff NPC" : "Interior customer NPC " + i;
+                GameObject npc = new GameObject(i == 0 ? "Interior staff NPC" : "Interior customer NPC " + i);
                 npc.transform.SetParent(root, false);
-                npc.transform.localPosition = new Vector3(-3.5f + (i % 3) * 3.5f, 0.9f, -2.2f + (i / 3) * 2.4f);
-                npc.transform.localScale = new Vector3(0.58f, 0.9f, 0.58f);
-                npc.GetComponent<Renderer>().sharedMaterial = Make(i == 0 ? new Color(0.18f, 0.34f, 0.58f) : new Color(0.52f, 0.3f, 0.22f));
+                npc.transform.localPosition = new Vector3(-3.5f + (i % 3) * 3.5f, 0f, -2.2f + (i / 3) * 2.4f);
                 npc.AddComponent<InteriorNpc>();
+
+                // Use the same varied citizen generator as the outdoor population.
+                // A child visual keeps the NPC navigation root at floor level.
+                GameObject visual = new GameObject("Citizen character visual");
+                visual.transform.SetParent(npc.transform, false);
+                visual.transform.localPosition = Vector3.zero;
+                visual.AddComponent<ProceduralCitizenVisual>();
             }
         }
 
