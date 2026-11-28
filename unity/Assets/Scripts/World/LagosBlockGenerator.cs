@@ -97,7 +97,7 @@ namespace Citygame.World
             BuildRoadsideDetails(root, sidewalk, curb);
             BuildGarage(root, concrete, paint);
             if (districtName == "Central Lagos")
-                PlayerHomePortal.Build(root, new Vector3(36f, 0f, -31f));
+                PlayerHomePortal.Build(root, new Vector3(0f, 0f, -45f));
             BuildPetrolStation(root, concrete, paint);
             BuildAmbientTraffic(root, paint, green);
             BuildStreetLights(root);
