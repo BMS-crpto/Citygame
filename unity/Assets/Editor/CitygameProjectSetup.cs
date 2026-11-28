@@ -83,6 +83,7 @@ namespace Citygame.Editor
 
             GameObject gameSystems = new GameObject("Citygame Runtime Systems");
             gameSystems.AddComponent<CitygameRuntime>();
+            gameSystems.AddComponent<CitygameMissionDirector>();
             gameSystems.AddComponent<CitygameMobileGraphics>();
             gameSystems.AddComponent<LagosWeatherSystem>();
             if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
