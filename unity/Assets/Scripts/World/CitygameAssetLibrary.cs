@@ -163,8 +163,93 @@ namespace Citygame.World
                 Destroy(modelRoot.gameObject);
                 return;
             }
-            if (hideProceduralFallbackOnSuccess && fallback != null)
+
+            CitygameCharacterAnimationDriver animationDriver =
+                gameObject.GetComponent<CitygameCharacterAnimationDriver>();
+            if (animationDriver == null)
+                animationDriver = gameObject.AddComponent<CitygameCharacterAnimationDriver>();
+            animationDriver.Bind(modelRoot);
+
+            // Prefer a real imported animation controller when the model provides one.
+            // Keep the procedural animated rig visible as a safe fallback when it does not.
+            Animator importedAnimator = modelRoot.GetComponentInChildren<Animator>(true);
+            Animation importedLegacyAnimation = modelRoot.GetComponentInChildren<Animation>(true);
+            bool hasController = importedAnimator != null && importedAnimator.runtimeAnimatorController != null;
+            bool hasLegacyClip = importedLegacyAnimation != null && importedLegacyAnimation.GetClipCount() > 0;
+            if (hideProceduralFallbackOnSuccess && fallback != null && (hasController || hasLegacyClip))
                 fallback.gameObject.SetActive(false);
+        }
+    }
+
+
+    /// <summary>
+    /// Bridges game movement into Unity Animator parameters on imported character rigs.
+    /// Controllers can use Speed, MoveSpeed, IsMoving and Grounded parameters.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class CitygameCharacterAnimationDriver : MonoBehaviour
+    {
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int MoveSpeedHash = Animator.StringToHash("MoveSpeed");
+        private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
+        private static readonly int GroundedHash = Animator.StringToHash("Grounded");
+        private Animator animator;
+        private Animation legacyAnimation;
+        private string locomotionClip;
+        private bool moving;
+
+        public void Bind(Transform characterRoot)
+        {
+            if (characterRoot == null) return;
+            animator = characterRoot.GetComponentInChildren<Animator>(true);
+            legacyAnimation = characterRoot.GetComponentInChildren<Animation>(true);
+            if (legacyAnimation != null)
+            {
+                foreach (AnimationState state in legacyAnimation)
+                {
+                    if (state == null || state.clip == null) continue;
+                    if (locomotionClip == null) locomotionClip = state.clip.name;
+                }
+            }
+            if (animator != null) animator.applyRootMotion = false;
+        }
+
+        public void SetLocomotion(bool isMoving, float normalizedSpeed = 1f)
+        {
+            moving = isMoving;
+            float speed = isMoving ? Mathf.Clamp01(normalizedSpeed) : 0f;
+            if (animator != null && animator.runtimeAnimatorController != null)
+            {
+                foreach (AnimatorControllerParameter parameter in animator.parameters)
+                {
+                    if (parameter.nameHash == SpeedHash && parameter.type == AnimatorControllerParameterType.Float)
+                        animator.SetFloat(SpeedHash, speed, 0.12f, Time.deltaTime);
+                    else if (parameter.nameHash == MoveSpeedHash && parameter.type == AnimatorControllerParameterType.Float)
+                        animator.SetFloat(MoveSpeedHash, speed, 0.12f, Time.deltaTime);
+                    else if (parameter.nameHash == IsMovingHash && parameter.type == AnimatorControllerParameterType.Bool)
+                        animator.SetBool(IsMovingHash, isMoving);
+                    else if (parameter.nameHash == GroundedHash && parameter.type == AnimatorControllerParameterType.Bool)
+                        animator.SetBool(GroundedHash, true);
+                }
+            }
+            else if (legacyAnimation != null && !string.IsNullOrEmpty(locomotionClip))
+            {
+                if (isMoving)
+                {
+                    if (!legacyAnimation.IsPlaying(locomotionClip))
+                        legacyAnimation.CrossFade(locomotionClip, 0.18f);
+                }
+                else legacyAnimation.Stop();
+            }
+        }
+
+        public bool HasUnityAnimation
+        {
+            get
+            {
+                return (animator != null && animator.runtimeAnimatorController != null) ||
+                    (legacyAnimation != null && legacyAnimation.GetClipCount() > 0);
+            }
         }
     }
 
