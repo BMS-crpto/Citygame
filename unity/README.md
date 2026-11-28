@@ -5,7 +5,7 @@ This is the parallel Unity 6 migration workspace for Citygame. The existing brow
 ## Included prototype systems
 - Third-person capsule controller: keyboard walk, sprint, jump plus on-screen touch directional controls and jump button.
 - Follow camera.
-- Procedurally generated Lagos-inspired greybox street with named landmark/business spots.
+- Procedurally generated fictional open-world greybox city with named landmark/business spots.
 - Business registration when close to a spot (₦150,000 fee).
 - Hire staff (₦10,000 each, max 10 per owned business).
 - Prototype business revenue credited on a 20-second interval.
@@ -14,7 +14,7 @@ This is the parallel Unity 6 migration workspace for Citygame. The existing brow
 - Street-front interaction markers for business registration.
 - Three greybox parked cars with enter/exit interaction, basic steering/throttle controls, collision-aware Rigidbody movement, camera target switching and touchscreen driving.
 - Eight simple moving sidewalk pedestrians to make the block feel populated.
-- Dynamic 24-hour Lagos day/night cycle with changing sun direction, daylight intensity, ambient lighting, atmospheric fog and a live clock on the HUD (15-minute full game day).
+- Dynamic 24-hour city day/night cycle with changing sun direction, daylight intensity, ambient lighting, atmospheric fog and a live clock on the HUD (15-minute full game day).
 
 ## Engine and target
 - Unity 6 editor baseline: 6000.0.32f1
@@ -42,7 +42,7 @@ This is a playable greybox prototype foundation, not a complete production open-
 - Unity glTFast `com.unity.cloud.gltfast` 6.21.0 is enabled for Unity 6 GLB import.
 - The CC0 corner-shop model is mirrored at `Assets/Resources/CitygameModels/loja_esquina.glb` so it can be imported as a Unity asset and loaded through `Resources` at runtime.
 - Source: `kayquer/kit-cidade-lowpoly`, `models/comercial/loja_esquina.glb`, CC0 1.0 Universal. The same model is used by the browser build at `public/assets/glb/city-kit/loja_esquina.glb`.
-## Real Lagos map data (OpenStreetMap)
+## Real city map data (OpenStreetMap)
 
 The Unity scene checks for `Assets/Resources/LagosMapData.json` and imports coordinate-based roads, building footprints, water/coastline geometry and parks when that file exists. Roads are generated as mesh surfaces with colliders for driving. The old procedural blocks are retained only as a clearly logged fallback; they are not presented as real Lagos geography.
 
