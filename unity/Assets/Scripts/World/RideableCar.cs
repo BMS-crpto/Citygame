@@ -21,6 +21,7 @@ namespace Citygame.World
         private FollowCamera followCamera;
         private bool occupied;
         private Vector2 mobileDriveInput;
+        private bool mobileBrakeInput;
         private Transform cockpitAnchor;
         private Transform cameraTarget;
         private bool cockpitView;
@@ -243,7 +244,7 @@ namespace Citygame.World
             float vehiclePower = Mathf.Lerp(0.45f, 1f, conditionPercent / 100f);
             float availableFuel = fuelPercent > 0f ? 1f : 0f;
             float speedLimit = throttle < 0f ? driveSpeed * reverseSpeedMultiplier : driveSpeed;
-            float targetSpeed = throttle * speedLimit * vehiclePower * availableFuel;
+            float targetSpeed = mobileBrakeInput ? 0f : throttle * speedLimit * vehiclePower * availableFuel;
             bool brakingInput = Mathf.Abs(throttle) < 0.05f || (Mathf.Abs(currentSpeed) > 0.1f && Mathf.Sign(targetSpeed) != Mathf.Sign(currentSpeed));
             float rate = brakingInput ? braking : acceleration;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * Time.fixedDeltaTime);
@@ -300,6 +301,7 @@ namespace Citygame.World
         }
 
         public void SetMobileDriveInput(Vector2 value) { mobileDriveInput = Vector2.ClampMagnitude(value, 1f); }
+        public void SetMobileBrakeInput(bool pressed) { mobileBrakeInput = pressed; }
 
         public void ToggleCameraView()
         {
@@ -342,6 +344,7 @@ namespace Citygame.World
             occupant = null;
             occupied = false;
             mobileDriveInput = Vector2.zero;
+            mobileBrakeInput = false;
             currentSpeed = 0f;
             if (speedDisplay != null) speedDisplay.text = "000 km/h\nN  |  FUEL " + Mathf.RoundToInt(fuelPercent) + "%";
         }
