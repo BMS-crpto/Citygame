@@ -13,6 +13,10 @@ namespace Citygame.World
         private int direction = 1;
         private float currentSpeed;
         private float phaseOffset;
+        private DayNightCycle dayNightCycle;
+        private Light[] headlamps;
+        private Light[] brakeLamps;
+        private float lightCheckClock;
 
         public void Configure(float left, float right, float z, int travelDirection, float cruiseSpeed)
         {
@@ -22,13 +26,61 @@ namespace Citygame.World
             direction = travelDirection >= 0 ? 1 : -1;
             speed = Mathf.Max(1f, cruiseSpeed);
             currentSpeed = speed;
-            phaseOffset = direction > 0 ? 0f : 8f;
+            phaseOffset = Random.Range(0f, 18f);
             transform.position = new Vector3(direction > 0 ? minX : maxX, 0.62f, laneZ);
             transform.rotation = Quaternion.Euler(0f, direction > 0 ? 0f : 180f, 0f);
         }
 
+        private void Awake()
+        {
+            dayNightCycle = FindObjectOfType<DayNightCycle>();
+            headlamps = new Light[2];
+            brakeLamps = new Light[2];
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -0.52f : 0.52f;
+                headlamps[i] = CreateLamp("Traffic headlamp", new Vector3(1.72f, 0.12f, side),
+                    new Color(1f, 0.86f, 0.62f), LightType.Spot, 1.15f, 13f, 52f, 90f);
+                brakeLamps[i] = CreateLamp("Traffic brake lamp", new Vector3(-1.72f, 0.12f, side),
+                    new Color(1f, 0.025f, 0.012f), LightType.Point, 0.55f, 3.2f, 0f, 0f);
+                brakeLamps[i].enabled = false;
+            }
+        }
+
+        private Light CreateLamp(string lampName, Vector3 localPosition, Color tint,
+            LightType type, float intensity, float range, float angle, float yaw)
+        {
+            GameObject lampObject = new GameObject(lampName);
+            lampObject.transform.SetParent(transform, false);
+            lampObject.transform.localPosition = localPosition;
+            lampObject.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            Light lamp = lampObject.AddComponent<Light>();
+            lamp.type = type;
+            lamp.color = tint;
+            lamp.intensity = intensity;
+            lamp.range = range;
+            if (type == LightType.Spot) lamp.spotAngle = angle;
+            lamp.shadows = LightShadows.None;
+            return lamp;
+        }
+
+        private void UpdateVehicleLights()
+        {
+            lightCheckClock -= Time.deltaTime;
+            if (lightCheckClock > 0f) return;
+            lightCheckClock = 1f;
+            if (dayNightCycle == null) dayNightCycle = FindObjectOfType<DayNightCycle>();
+            if (dayNightCycle == null || headlamps == null) return;
+
+            float hour = dayNightCycle.CurrentHour;
+            bool night = hour >= 18.5f || hour < 6.5f;
+            for (int i = 0; i < headlamps.Length; i++)
+                if (headlamps[i] != null) headlamps[i].enabled = night;
+        }
+
         private void Update()
         {
+            UpdateVehicleLights();
             Vector3 p = transform.position;
             float targetSpeed = speed;
 
@@ -57,7 +109,11 @@ namespace Citygame.World
                 }
             }
 
+            bool braking = targetSpeed < currentSpeed - 0.15f;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, (targetSpeed < currentSpeed ? 8f : 2.5f) * Time.deltaTime);
+            if (brakeLamps != null)
+                for (int i = 0; i < brakeLamps.Length; i++)
+                    if (brakeLamps[i] != null) brakeLamps[i].enabled = braking;
             p.x += direction * currentSpeed * Time.deltaTime;
             if (direction > 0 && p.x > maxX) p.x = minX;
             else if (direction < 0 && p.x < minX) p.x = maxX;
