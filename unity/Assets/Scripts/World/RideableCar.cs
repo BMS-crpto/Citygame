@@ -52,6 +52,26 @@ namespace Citygame.World
         public float FuelPercent => fuelPercent;
         public float ConditionPercent => conditionPercent;
         public string CurrentGear => currentGear;
+        public bool DoorsOpen => doorController != null && doorController.IsOpen;
+        private CarDoorController doorController;
+
+        public void ConfigureVehicleClass(string vehicleClass)
+        {
+            switch ((vehicleClass ?? "SEDAN").ToUpperInvariant())
+            {
+                case "SUV": driveSpeed = 15f; acceleration = 5.1f; braking = 11.5f; turnSpeed = 64f; break;
+                case "BUS": driveSpeed = 9f; acceleration = 3.2f; braking = 8.5f; turnSpeed = 43f; reverseSpeedMultiplier = 0.3f; break;
+                case "SPORTS": driveSpeed = 23f; acceleration = 8.2f; braking = 15f; turnSpeed = 82f; reverseSpeedMultiplier = 0.5f; break;
+                case "TAXI": driveSpeed = 16f; acceleration = 6f; braking = 12f; turnSpeed = 72f; break;
+                default: driveSpeed = 14f; acceleration = 5.5f; braking = 11f; turnSpeed = 72f; break;
+            }
+        }
+
+        public void ToggleDoors()
+        {
+            if (doorController == null) doorController = GetComponent<CarDoorController>();
+            if (doorController != null) doorController.ToggleDoors();
+        }
 
         public void Repair()
         {
@@ -125,6 +145,7 @@ namespace Citygame.World
             body.useGravity = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            doorController = GetComponent<CarDoorController>();
             followCamera = FindObjectOfType<FollowCamera>();
             dayNightCycle = FindObjectOfType<DayNightCycle>();
             GameObject cameraTargetObject = new GameObject("Vehicle follow camera target");
