@@ -95,6 +95,7 @@ namespace Citygame.World
                     new Vector3(-0.7f + railPost * 1.24f, 2.62f, 0.68f),
                     new Vector3(0.08f, 0.55f, 0.08f), accent);
 
+            CitygameInteriorAssetDressing.Dress(root.transform, spot.Category);
             SpawnInteriorNpcs(root.transform, npcCount);
             return interior;
         }
