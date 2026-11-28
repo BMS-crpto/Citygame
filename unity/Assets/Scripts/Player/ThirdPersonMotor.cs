@@ -26,11 +26,13 @@ namespace Citygame.Player
         private bool mobileJumpRequested;
         private bool mobileSprintRequested;
         private ProceduralCitizenVisual citizenVisual;
+        private CitygameCharacterAnimationDriver importedAnimation;
 
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
             citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>();
+            importedAnimation = GetComponentInChildren<CitygameCharacterAnimationDriver>();
             if (cameraTransform == null && Camera.main != null)
                 cameraTransform = Camera.main.transform;
         }
@@ -70,8 +72,10 @@ namespace Citygame.Player
 
             verticalVelocity += gravity * Time.deltaTime;
             controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
-            if (citizenVisual != null)
-                citizenVisual.SetLocomotion(horizontalVelocity.sqrMagnitude > 0.08f);
+            bool moving = horizontalVelocity.sqrMagnitude > 0.08f;
+            if (citizenVisual != null) citizenVisual.SetLocomotion(moving);
+            if (importedAnimation != null)
+                importedAnimation.SetLocomotion(moving, horizontalVelocity.magnitude / Mathf.Max(0.1f, sprintSpeed));
         }
 
         public void SetMobileInput(Vector2 value) { mobileInput = Vector2.ClampMagnitude(value, 1f); }
