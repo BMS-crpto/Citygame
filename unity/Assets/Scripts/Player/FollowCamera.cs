@@ -86,7 +86,8 @@ namespace Citygame.Player
                 Touch second = Input.GetTouch(1);
                 float previousSeparation = Vector2.Distance(first.position - first.deltaPosition, second.position - second.deltaPosition);
                 float currentSeparation = Vector2.Distance(first.position, second.position);
-                offset.z = Mathf.Clamp(offset.z + (currentSeparation - previousSeparation) * pinchZoomSensitivity,
+                float pinchDelta = currentSeparation - previousSeparation;
+                offset.z = Mathf.Clamp(offset.z + pinchDelta * pinchZoomSensitivity,
                     -maximumZoomDistance, -minimumZoomDistance);
             }
             else if (Input.touchCount == 1)
