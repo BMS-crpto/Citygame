@@ -80,12 +80,27 @@ namespace Citygame.World
             BuildCar(root, "Lagos Sports Coupe", new Vector3(26f, 0.65f, -3.2f), paint, VehicleStyle.Sports);
             BuildCar(root, "Lagos City Bus", new Vector3(42f, 0.65f, -3.2f), green, VehicleStyle.Bus);
 
+            // Real repository GLB assets enrich the market edge and service streets.
+            AddWorldAsset(root, "Lagos roadside market stall", "prop_stalls", new Vector3(-40f, 0f, 23.5f));
+            AddWorldAsset(root, "Lagos corner shopfront model", "environment_shopfront", new Vector3(42f, 0f, 13f));
+            AddWorldAsset(root, "Lagos roadside waste container", "prop_dumpster", new Vector3(28f, 0f, -15f));
+            AddWorldAsset(root, "Lagos bicycle rack", "prop_bikerack", new Vector3(-24f, 0f, 7.5f));
+
             BuildGarage(root, concrete, paint);
             BuildPetrolStation(root, concrete, paint);
             BuildAmbientTraffic(root, paint, green);
             BuildStreetLights(root);
             BuildPedestrianCrossings(root);
             BuildPedestrians(root);
+        }
+
+        private static void AddWorldAsset(Transform root, string label, string assetId, Vector3 localPosition)
+        {
+            GameObject anchor = new GameObject(label + " GLB anchor");
+            anchor.transform.SetParent(root, false);
+            anchor.transform.localPosition = localPosition;
+            CitygameWorldAssetBinder binder = anchor.AddComponent<CitygameWorldAssetBinder>();
+            binder.Configure(assetId);
         }
 
         private static void BuildGarage(Transform root, Material wall, Material sign)
