@@ -52,7 +52,8 @@ namespace Citygame.Game
 
         [Serializable] private class SaveData
         {
-            public int dataVersion = 3;
+            public int dataVersion = 4;
+            public bool ownsPlayerHome;
             public long cash = 1500000;
             public float energy = 100f;
             public float hunger = 100f;
@@ -101,6 +102,11 @@ namespace Citygame.Game
         private string socialReplyDraft = "";
         private int replyTarget = -1;
         private bool interiorActive;
+        private bool playerHomeInteriorActive;
+        private Vector3 homeReturnPosition;
+        private PlayerHomeInterior activePlayerHomeInterior;
+        private PlayerHomePortal nearbyPlayerHome;
+        private PlayerHomePortal[] cityPlayerHomes = Array.Empty<PlayerHomePortal>();
         private bool shopMenuOpen;
         private BusinessSpot activeBusinessSpot;
         private Vector3 interiorReturnPosition;
@@ -180,6 +186,15 @@ namespace Citygame.Game
                 if (distance < garageDistance) { garageDistance = distance; nearbyGarage = garage; }
             }
 
+            nearbyPlayerHome = null;
+            float homeDistance = 7f;
+            foreach (PlayerHomePortal home in cityPlayerHomes)
+            {
+                if (home == null) continue;
+                float distance = Vector3.Distance(playerPosition, home.transform.position);
+                if (distance < homeDistance) { homeDistance = distance; nearbyPlayerHome = home; }
+            }
+
             nearbyPetrolStation = null;
             float stationDistance = 9f;
             foreach (PetrolStation station in cityPetrolStations)
@@ -247,6 +262,22 @@ namespace Citygame.Game
                         motor.MobileJump();
                 }
                 else if (nearbyCar != null && nearbyCar.IsOccupied) nearbyCar.SetMobileDriveInput(input);
+            }
+
+            if (playerHomeInteriorActive)
+            {
+                if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 92f, 160f, 48f), "EXIT HOME"))
+                    ExitPlayerHome();
+            }
+
+            if (!interiorActive && !playerHomeInteriorActive && nearbyPlayerHome != null)
+            {
+                string homeAction = save.ownsPlayerHome ? "ENTER MY HOME" : "BUY HOME · ₦750,000";
+                if (GUI.Button(new Rect(Screen.width - 210f, Screen.height - button * 5.0f, 198f, 48f), homeAction))
+                {
+                    if (!save.ownsPlayerHome) PurchasePlayerHome();
+                    else EnterPlayerHome();
+                }
             }
 
             if (interiorActive)
@@ -778,6 +809,47 @@ namespace Citygame.Game
             cityCars = FindObjectsOfType<RideableCar>();
             cityGarages = FindObjectsOfType<VehicleGarage>();
             cityPetrolStations = FindObjectsOfType<PetrolStation>();
+            cityPlayerHomes = FindObjectsOfType<PlayerHomePortal>();
+        }
+
+        private void PurchasePlayerHome()
+        {
+            const long price = 750000;
+            if (save.ownsPlayerHome) { notice = "You already own this home."; return; }
+            if (save.cash < price) { notice = "You need ₦750,000 to purchase this home."; return; }
+            save.cash -= price;
+            save.ownsPlayerHome = true;
+            Save();
+            notice = "Home purchased. Your property is now saved to this game profile.";
+        }
+
+        private void EnterPlayerHome()
+        {
+            if (!save.ownsPlayerHome || nearbyPlayerHome == null || motor == null || interiorActive || playerHomeInteriorActive) return;
+            homeReturnPosition = motor.transform.position;
+            Vector3 roomOrigin = new Vector3(0f, 0f, 800f);
+            activePlayerHomeInterior = PlayerHomeInterior.Create(roomOrigin);
+            CharacterController controller = motor.GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            motor.transform.SetPositionAndRotation(roomOrigin + new Vector3(-4.5f, 0.1f, -3.6f), Quaternion.identity);
+            if (controller != null) controller.enabled = true;
+            playerHomeInteriorActive = true;
+            nearbyPlayerHome = null;
+            selectedDestination = null;
+            notice = "Welcome home. Explore your living room, bedroom, kitchen and attached garage.";
+        }
+
+        private void ExitPlayerHome()
+        {
+            if (!playerHomeInteriorActive || motor == null) return;
+            CharacterController controller = motor.GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            motor.transform.position = homeReturnPosition;
+            if (controller != null) controller.enabled = true;
+            if (activePlayerHomeInterior != null) Destroy(activePlayerHomeInterior.gameObject);
+            activePlayerHomeInterior = null;
+            playerHomeInteriorActive = false;
+            notice = "You are back outside your home.";
         }
 
         public void EnterInterior(BusinessSpot spot)
@@ -951,7 +1023,7 @@ namespace Citygame.Game
             try
             {
                 // Never persist the temporary interior staging coordinates.
-                if (motor != null && !interiorActive)
+                if (motor != null && !interiorActive && !playerHomeInteriorActive)
                 {
                     RideableCar occupiedCar = null;
                     if (cityCars != null)
@@ -996,9 +1068,9 @@ namespace Citygame.Game
                     if (save.purchasedItems == null) save.purchasedItems = new List<string>();
                     for (int i = 0; i < save.posts.Count; i++)
                         if (save.posts[i].replies == null) save.posts[i].replies = new List<string>();
-                    if (save.dataVersion < 3)
+                    if (save.dataVersion < 4)
                     {
-                        save.dataVersion = 3;
+                        save.dataVersion = 4;
                         Save();
                     }
                     RestorePlayerPosition();
