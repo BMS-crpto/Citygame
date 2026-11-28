@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const https = require('https');
 const BUILD = require('./public/buildings.js');   // every building you can walk into (shared with the browser)
 const BLD = BUILD.list();
+const { applyPlayerMovement } = require('./lib/multiplayer-movement');
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 function verifyGoogle(token, cb) {
   if (!GOOGLE_CLIENT_ID) return cb(null);
@@ -596,7 +597,7 @@ const sv = saves[saveKey(room, np)];
     if (m.t === 'move') {
       if (p.jailUntil > now) return;
       if (p.ride) return;                 // passengers are carried by the driver's car
-      p.x = +m.x || 0; p.z = +m.z || 0; p.ry = +m.ry || 0; p.moving = !!m.moving;
+      if (!applyPlayerMovement(p, m, now)) return;
       if (!p.inside || !/^v_(office|tower)$/.test(p.inside)) p.floor = 0;
       p.car = Number.isInteger(m.car) && VEHICLES[m.car] && p.ext && p.ext.license && p.ext.cars.includes(m.car) ? m.car : -1;
       if (p.job && !p.inside) {
