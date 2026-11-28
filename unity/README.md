@@ -34,8 +34,13 @@ This is the parallel Unity 6 migration workspace for Citygame. The existing brow
 - Tab toggles the management overlay; the overlay also has a touch button.
 - Wallet and business data save to `Application.persistentDataPath/citygame-unity-save.json`.
 
+## Android APK build
+- In the editor: **Citygame > Build Android APK**. Output: `build/Android/Citygame.apk` at the repository root.
+- In GitHub Actions: `unity-android.yml` runs on Unity changes pushed to `unity-openworld-foundation`. It needs the `UNITY_LICENSE`, `UNITY_EMAIL` and `UNITY_PASSWORD` secrets.
+- `npm test` includes text-level checks of the C# sources. They are not a compile.
+
 ## Important scope
-This is a playable greybox prototype foundation, not a complete production open-world game. The Unity workspace does not yet contain ported online multiplayer/accounts, cloud persistence, realistic Lagos building/character/vehicle assets, advanced traffic/vehicle physics, detailed pedestrian AI and animation, full phone/social apps, production UI, or a generated Android APK. The current GitHub workflow tests the browser project and does not compile Unity C#; a Unity editor/device build is still required for verification. The browser game is unchanged and remains the current deployed experience unless a separate Unity build is created and deployed.
+This is a playable greybox prototype foundation, not a complete production open-world game. The Unity workspace does not yet contain ported online multiplayer/accounts, cloud persistence, realistic Lagos building/character/vehicle assets, advanced traffic/vehicle physics, detailed pedestrian AI and animation, full phone/social apps, production UI, or a generated Android APK. Compilation, the APK build and device behaviour are not yet verified; a licensed Unity build is required. The browser game is unchanged and remains the current deployed experience unless a separate Unity build is created and deployed.
 
 ### GLB asset pipeline
 
