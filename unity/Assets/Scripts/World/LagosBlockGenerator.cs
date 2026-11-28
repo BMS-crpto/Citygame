@@ -263,7 +263,7 @@ namespace Citygame.World
             for (int side = -1; side <= 1; side += 2)
             {
                 // Four hinged side doors, each with a framed window and interior trim.
-                CreateCarPart(name + " side window", car.transform, new Vector3(-0.1f, 0.82f, side * 0.72f), new Vector3(1.55f, 0.52f, 0.045f), glass);
+                // Side glazing is attached to the animated door panels below.
                 CreateCarPart(name + " cabin pillar", car.transform, new Vector3(-0.1f, 0.83f, side * 0.75f), new Vector3(1.7f, 0.08f, 0.09f), bodyMaterial);
                 CreateCarPart(name + " door inner trim", car.transform, new Vector3(-0.08f, 0.28f, side * 0.77f), new Vector3(1.62f, 0.42f, 0.1f), interior);
                 CreateCarPart(name + " door armrest", car.transform, new Vector3(-0.05f, 0.49f, side * 0.79f), new Vector3(0.62f, 0.07f, 0.12f), metal);
