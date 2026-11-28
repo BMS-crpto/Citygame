@@ -252,6 +252,9 @@ namespace Citygame.Game
                 if (nearbyCar.IsOccupied && GUI.Button(new Rect(Screen.width - button * 2.2f, Screen.height - button * 4.65f, button * 2f, button),
                     "HEADLIGHTS " + (nearbyCar.HeadlightsOn ? "ON" : "OFF")))
                     nearbyCar.ToggleHeadlights();
+                if (GUI.Button(new Rect(Screen.width - button * 2.2f, Screen.height - button * 5.75f, button * 2f, button),
+                    "DOORS " + (nearbyCar.DoorsOpen ? "CLOSE" : "OPEN")))
+                    nearbyCar.ToggleDoors();
             }
 
             if (nearbyPetrolStation != null && GUI.Button(
