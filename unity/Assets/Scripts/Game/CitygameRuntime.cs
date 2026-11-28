@@ -492,7 +492,7 @@ namespace Citygame.Game
                 }
                 else if (activePhoneApp == "Map")
                 {
-                    GUI.Label(new Rect(x, y, w, 34f), "CITY MAP · 9 CONNECTED DISTRICTS"); y += 38f;
+                    GUI.Label(new Rect(x, y, w, 34f), "CITY MAP · 9 DISTRICTS"); y += 38f;
                     GUI.Label(new Rect(x, y, w, 34f), "Nearby: " + (nearby != null ? nearby.BusinessName : "No storefront in range")); y += 38f;
                     Rect mapRect = new Rect(x, y, w, 260f);
                     GUI.color = new Color(0.78f, 0.84f, 0.76f);
@@ -508,8 +508,8 @@ namespace Citygame.Game
                     {
                         if (spot == null) continue;
                         Vector3 pos = spot.transform.position;
-                        float markerX = mapRect.x + Mathf.Clamp01((pos.x + 113f) / 226f) * (mapRect.width - 82f);
-                        float markerY = mapRect.y + Mathf.Clamp01((81f - pos.z) / 162f) * (mapRect.height - 30f);
+                        float markerX = mapRect.x + Mathf.Clamp01((pos.x + 135f) / 270f) * (mapRect.width - 82f);
+                        float markerY = mapRect.y + Mathf.Clamp01((120f - pos.z) / 240f) * (mapRect.height - 30f);
                         if (GUI.Button(new Rect(markerX, markerY, 82f, 28f), spot.BusinessName))
                         {
                             selectedDestination = spot;

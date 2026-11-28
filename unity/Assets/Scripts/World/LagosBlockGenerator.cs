@@ -15,7 +15,7 @@ namespace Citygame.World
         {
             if (root == null) return;
             root.position = worldOffset;
-            BuildDistrict(root, string.IsNullOrEmpty(districtName) ? "Lagos" : districtName);
+            BuildDistrict(root, string.IsNullOrEmpty(districtName) ? "Central" : districtName);
         }
 
         private static void BuildDistrict(Transform root, string districtName)
@@ -26,20 +26,20 @@ namespace Citygame.World
             Material paint = MaterialFor(new Color(0.85f, 0.42f, 0.12f));
             Material green = MaterialFor(new Color(0.22f, 0.48f, 0.25f));
 
-            CreateCube("Main Road", root, new Vector3(0, -0.08f, 0), new Vector3(90, 0.12f, 12), road);
-            CreateCube("Market Street", root, new Vector3(0, -0.07f, 18), new Vector3(90, 0.12f, 9), road);
+            CreateCube("Main Road", root, new Vector3(0, -0.05f, 0), new Vector3(90, 0.12f, 12), road);
+            CreateCube("Market Street", root, new Vector3(0, -0.05f, 18), new Vector3(90, 0.12f, 9), road);
             // Two north-south connectors turn the block into a small connected
             // street grid, linking the market, main road and southern storefronts.
-            CreateCube("West Connector Street", root, new Vector3(-34f, -0.07f, 0f), new Vector3(9f, 0.12f, 54f), road);
-            CreateCube("East Connector Street", root, new Vector3(34f, -0.07f, 0f), new Vector3(9f, 0.12f, 54f), road);
-            CreateCube("South District Street", root, new Vector3(0f, -0.07f, -18f), new Vector3(90f, 0.12f, 9f), road);
+            CreateCube("West Connector Street", root, new Vector3(-34f, -0.05f, 0f), new Vector3(9f, 0.12f, 80f), road);
+            CreateCube("East Connector Street", root, new Vector3(34f, -0.05f, 0f), new Vector3(9f, 0.12f, 80f), road);
+            CreateCube("South District Street", root, new Vector3(0f, -0.05f, -18f), new Vector3(90f, 0.12f, 9f), road);
             Material laneYellow = MaterialFor(new Color(0.96f, 0.72f, 0.12f));
             Material laneWhite = MaterialFor(new Color(0.88f, 0.88f, 0.82f));
             // Pale edge markings make the new junctions legible from the driving camera.
-            CreateCube("West Connector edge west", root, new Vector3(-38.45f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
-            CreateCube("West Connector edge east", root, new Vector3(-29.55f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
-            CreateCube("East Connector edge west", root, new Vector3(29.55f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
-            CreateCube("East Connector edge east", root, new Vector3(38.45f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
+            CreateCube("West Connector edge west", root, new Vector3(-38.45f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 80f), laneWhite);
+            CreateCube("West Connector edge east", root, new Vector3(-29.55f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 80f), laneWhite);
+            CreateCube("East Connector edge west", root, new Vector3(29.55f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 80f), laneWhite);
+            CreateCube("East Connector edge east", root, new Vector3(38.45f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 80f), laneWhite);
             // Double yellow center lines and pale road-edge markings.
             CreateCube("Double yellow center line A", root, new Vector3(0, 0.012f, -0.12f), new Vector3(90, 0.025f, 0.11f), laneYellow);
             CreateCube("Double yellow center line B", root, new Vector3(0, 0.012f, 0.12f), new Vector3(90, 0.025f, 0.11f), laneYellow);
