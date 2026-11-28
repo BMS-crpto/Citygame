@@ -411,6 +411,7 @@ namespace Citygame.World
                     Place(root, "prop_barber_chair", "Second barber chair", new Vector3(1.0f, 0f, 0.4f));
                     Place(root, "prop_computer", "Salon booking computer", new Vector3(2.9f, 0f, 2.7f));
                     Place(root, "prop_chair", "Salon waiting chair", new Vector3(3.7f, 0f, -1.4f));
+                    Place(root, "prop_wall_clock", "Salon wall clock", new Vector3(4.8f, 0f, 4.55f));
                     Place(root, "prop_shop_counter", "Salon reception counter", new Vector3(0.8f, 0f, 3.7f));
                     break;
                 case BusinessCategory.FashionStore:
@@ -431,6 +432,7 @@ namespace Citygame.World
                     Place(root, "prop_stalls", "Market display stall", new Vector3(-3.8f, 0f, -2.5f));
                     Place(root, "prop_computer", "Supermarket checkout computer", new Vector3(2.7f, 0f, -3.1f));
                     Place(root, "prop_cash_register", "Supermarket checkout till", new Vector3(2.7f, 1.1f, -3.1f));
+                    Place(root, "prop_queue_barrier", "Supermarket checkout queue", new Vector3(2.7f, 0f, -1.8f));
                     Place(root, "prop_display_case", "Supermarket chilled display", new Vector3(-4.2f, 0f, 2.5f));
                     Place(root, "prop_grocery_crate", "Fresh produce crate", new Vector3(-2.0f, 0f, -2.4f));
                     Place(root, "prop_grocery_crate", "Stacked produce crate", new Vector3(-1.0f, 0f, -2.4f));
@@ -438,6 +440,7 @@ namespace Citygame.World
                 case BusinessCategory.Restaurant:
                 case BusinessCategory.Lounge:
                     Place(root, "prop_phone", "Business counter phone", new Vector3(2.1f, 0.85f, 2.6f));
+                    Place(root, "prop_ceiling_light", "Customer area ceiling light", new Vector3(0f, 0f, 0f));
                     Place(root, "prop_computer", "Business office computer", new Vector3(-4.2f, 0f, 3.2f));
                     Place(root, "prop_office_desk", "Business office desk", new Vector3(-4.0f, 0f, 2.0f));
                     Place(root, "prop_sofa", "Customer lounge seating", new Vector3(2.8f, 0f, -2.4f));
@@ -456,6 +459,7 @@ namespace Citygame.World
                     Place(root, "prop_display_case", "Pharmacy glass display", new Vector3(-2.0f, 0f, 2.2f));
                     Place(root, "prop_shop_counter", "Pharmacy service counter", new Vector3(0f, 0f, 3.7f));
                     Place(root, "prop_cash_register", "Pharmacy point of sale", new Vector3(0f, 1.1f, 3.7f));
+                    Place(root, "prop_queue_barrier", "Pharmacy customer queue barrier", new Vector3(2.8f, 0f, -1.6f));
                     break;
             }
         }
