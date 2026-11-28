@@ -128,7 +128,11 @@ namespace Citygame.World
             renderers = root.GetComponentsInChildren<Renderer>(true);
             bounds = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-            root.position += new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z);
+            Transform parent = root.parent;
+            Vector3 centerLocal = parent != null ? parent.InverseTransformPoint(bounds.center) : bounds.center;
+            Vector3 bottomWorld = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            Vector3 bottomLocal = parent != null ? parent.InverseTransformPoint(bottomWorld) : bottomWorld;
+            root.localPosition -= new Vector3(centerLocal.x, bottomLocal.y, centerLocal.z);
         }
     }
 
