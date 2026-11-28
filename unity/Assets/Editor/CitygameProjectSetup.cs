@@ -18,32 +18,19 @@ namespace Citygame.Editor
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
             floor.name = "Open World Ground";
             floor.transform.localScale = new Vector3(40f, 1f, 40f);
-            // Prefer imported, coordinate-accurate OpenStreetMap geometry. The
-            // procedural block remains only as a clearly logged fallback until
-            // the project owner supplies a licensed/exported Lagos GeoJSON extract.
-            GameObject mapRoot = new GameObject("Open World Map Root");
-            bool realLagosLoaded = LagosRealMapImporter.TryBuild(mapRoot.transform);
-            if (realLagosLoaded)
+            GameObject mapRoot = new GameObject("Fictional Open World Map Root");
+            string[] districtNames = { "North District", "Downtown", "West District", "Industrial District", "Central District", "East District", "South District", "Harbour District", "Old Town" };
+            int districtIndex = 0;
+            for (int z = -1; z <= 1; z++)
             {
-                // The imported map spans kilometres; enlarge the base ground so
-                // untagged parcels remain walkable while roads/buildings keep OSM geometry.
-                floor.transform.localScale = new Vector3(1500f, 1f, 1500f);
-            }
-            if (!realLagosLoaded)
-            {
-                string[] districtNames = { "North District", "Downtown", "West District", "Industrial District", "Central District", "East District", "South District", "Harbour District", "Old Town" };
-                int districtIndex = 0;
-                for (int z = -1; z <= 1; z++)
+                for (int x = -1; x <= 1; x++)
                 {
-                    for (int x = -1; x <= 1; x++)
-                    {
-                        GameObject districtRoot = new GameObject(districtNames[districtIndex] + " District (fallback greybox)");
-                        LagosBlockGenerator.Build(districtRoot.transform, new Vector3(x * 68f, 0f, z * 54f), districtNames[districtIndex]);
-                        districtIndex++;
-                    }
+                    GameObject districtRoot = new GameObject(districtNames[districtIndex] + " District");
+                    LagosBlockGenerator.Build(districtRoot.transform, new Vector3(x * 68f, 0f, z * 54f), districtNames[districtIndex]);
+                    districtIndex++;
                 }
-                Debug.LogWarning("Real map data is not installed. Add Assets/Resources/LagosMapData.json generated from an OSM GeoJSON extract, then recreate the scene.");
             }
+
 
             GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             player.name = "Player";
