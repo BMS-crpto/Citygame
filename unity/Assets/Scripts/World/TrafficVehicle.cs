@@ -17,6 +17,8 @@ namespace Citygame.World
         private Light[] headlamps;
         private Light[] brakeLamps;
         private float lightCheckClock;
+        private float trafficSensorClock;
+        private float cachedFollowSpeed;
 
         public void Configure(float left, float right, float z, int travelDirection, float cruiseSpeed)
         {
@@ -26,6 +28,7 @@ namespace Citygame.World
             direction = travelDirection >= 0 ? 1 : -1;
             speed = Mathf.Max(1f, cruiseSpeed);
             currentSpeed = speed;
+            cachedFollowSpeed = speed;
             phaseOffset = Random.Range(0f, 18f);
             transform.position = new Vector3(direction > 0 ? minX : maxX, 0.62f, laneZ);
             transform.rotation = Quaternion.Euler(0f, direction > 0 ? 0f : 180f, 0f);
@@ -90,24 +93,34 @@ namespace Citygame.World
             if (redSignal && (Mathf.Abs(p.x - (minX + 8f)) < 3.8f || Mathf.Abs(p.x - (maxX - 8f)) < 3.8f))
                 targetSpeed = 0f;
 
-            // Start the sensor beyond this vehicle's front bumper. A ray starting
-            // inside the car's own collider is ignored by Unity physics, which
-            // previously made the following check unreliable.
-            Vector3 forward = direction > 0 ? Vector3.right : Vector3.left;
-            Vector3 sensorOrigin = transform.position + forward * 1.9f + Vector3.up * 0.04f;
-            const float sensorDistance = 8f;
-            if (Physics.Raycast(sensorOrigin, forward, out RaycastHit hit, sensorDistance,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            // Traffic sensors run at 8 Hz rather than every rendered frame.
+            // This reduces physics queries substantially on mobile without
+            // changing the visual update rate or vehicle acceleration response.
+            trafficSensorClock -= Time.deltaTime;
+            if (trafficSensorClock <= 0f)
             {
-                TrafficVehicle other = hit.collider.GetComponentInParent<TrafficVehicle>();
-                if (other != null && other != this && other.direction == direction &&
-                    Mathf.Abs(other.laneZ - laneZ) <= 1.2f)
+                trafficSensorClock = 0.125f;
+                cachedFollowSpeed = speed;
+
+                // Start beyond the front bumper so the ray does not begin inside
+                // this vehicle's own collider.
+                Vector3 forward = direction > 0 ? Vector3.right : Vector3.left;
+                Vector3 sensorOrigin = transform.position + forward * 1.9f + Vector3.up * 0.04f;
+                const float sensorDistance = 8f;
+                if (Physics.Raycast(sensorOrigin, forward, out RaycastHit hit, sensorDistance,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
-                    const float safeGap = 2.2f;
-                    float followSpeed = Mathf.Clamp((hit.distance - safeGap) / 3.5f, 0f, 1f) * speed;
-                    targetSpeed = Mathf.Min(targetSpeed, followSpeed);
+                    TrafficVehicle other = hit.collider.GetComponentInParent<TrafficVehicle>();
+                    if (other != null && other != this && other.direction == direction &&
+                        Mathf.Abs(other.laneZ - laneZ) <= 1.2f)
+                    {
+                        const float safeGap = 2.2f;
+                        cachedFollowSpeed = Mathf.Clamp((hit.distance - safeGap) / 3.5f, 0f, 1f) * speed;
+                    }
                 }
             }
+
+            targetSpeed = Mathf.Min(targetSpeed, cachedFollowSpeed);
 
             bool braking = targetSpeed < currentSpeed - 0.15f;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, (targetSpeed < currentSpeed ? 8f : 2.5f) * Time.deltaTime);
