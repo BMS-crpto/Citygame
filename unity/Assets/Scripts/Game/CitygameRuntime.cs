@@ -24,6 +24,13 @@ namespace Citygame.Game
             public long totalEarned;
         }
 
+        [Serializable] private class OwnedVehicle
+        {
+            public string modelName;
+            public int styleIndex;
+            public Color paint;
+        }
+
         [Serializable] private class SocialPost
         {
             public string author = "You";
@@ -64,6 +71,7 @@ namespace Citygame.Game
             public Vector3 playerPosition;
             public Vector3 playerEulerAngles;
             public List<OwnedBusiness> businesses = new List<OwnedBusiness>();
+            public List<OwnedVehicle> ownedVehicles = new List<OwnedVehicle>();
             public List<SocialPost> posts = new List<SocialPost>();
             public List<string> purchasedItems = new List<string>();
         }
@@ -89,6 +97,7 @@ namespace Citygame.Game
         private VehicleGarage[] cityGarages = Array.Empty<VehicleGarage>();
         private PetrolStation[] cityPetrolStations = Array.Empty<PetrolStation>();
         private bool garageOpen;
+        private bool ownedVehiclesRestored;
         private bool petrolStationOpen;
         private bool garageShopOpen;
         private int garagePaintIndex;
@@ -144,6 +153,9 @@ namespace Citygame.Game
                 float distance = Vector3.Distance(playerPosition, spot.transform.position);
                 if (distance < best) { best = distance; nearby = spot; }
             }
+
+            if (!ownedVehiclesRestored && save.ownedVehicles != null)
+                RestoreOwnedVehicles();
 
             needsClock += Time.deltaTime;
             if (needsClock >= 60f)
@@ -767,9 +779,39 @@ namespace Citygame.Game
             RideableCar purchased = LagosBlockGenerator.SpawnPurchasedVehicle(spawn, modelName, styleIndex, paint);
             if (purchased == null) { notice = "Vehicle purchase could not be completed."; return; }
             save.cash -= price;
+            if (save.ownedVehicles == null) save.ownedVehicles = new List<OwnedVehicle>();
+            save.ownedVehicles.Add(new OwnedVehicle
+            {
+                modelName = modelName,
+                styleIndex = styleIndex,
+                paint = paint
+            });
             Save();
             garageShopOpen = false;
-            notice = modelName + " purchased. Your vehicle is ready at Lagos Motor Works.";
+            notice = modelName + " purchased and added to your saved vehicle collection.";
+            RefreshCityObjects();
+        }
+
+        private void RestoreOwnedVehicles()
+        {
+            ownedVehiclesRestored = true;
+            if (save.ownedVehicles == null || save.ownedVehicles.Count == 0) return;
+
+            Vector3 anchor = motor != null ? motor.transform.position : transform.position;
+            if (cityPlayerHomes != null && cityPlayerHomes.Length > 0 && cityPlayerHomes[0] != null)
+                anchor = cityPlayerHomes[0].transform.position;
+
+            for (int i = 0; i < save.ownedVehicles.Count; i++)
+            {
+                OwnedVehicle owned = save.ownedVehicles[i];
+                if (owned == null || string.IsNullOrEmpty(owned.modelName)) continue;
+
+                Vector3 spawn = anchor + new Vector3(5f + (i % 3) * 4f, 0.65f, 5f + (i / 3) * 5f);
+                RideableCar restored = LagosBlockGenerator.SpawnPurchasedVehicle(
+                    spawn, owned.modelName, owned.styleIndex, owned.paint);
+                if (restored == null)
+                    Debug.LogWarning("Could not restore owned vehicle: " + owned.modelName);
+            }
             RefreshCityObjects();
         }
 
@@ -1064,6 +1106,7 @@ namespace Citygame.Game
                     SaveData loaded = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
                     if (loaded != null) save = loaded;
                     if (save.businesses == null) save.businesses = new List<OwnedBusiness>();
+                    if (save.ownedVehicles == null) save.ownedVehicles = new List<OwnedVehicle>();
                     if (save.posts == null) save.posts = new List<SocialPost>();
                     if (save.purchasedItems == null) save.purchasedItems = new List<string>();
                     for (int i = 0; i < save.posts.Count; i++)
