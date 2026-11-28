@@ -52,6 +52,7 @@ namespace Citygame.Game
         private ThirdPersonMotor motor;
         private DayNightCycle dayNight;
         private CitygameMobileGraphics mobileGraphics;
+        private LagosWeatherSystem weatherSystem;
         private BusinessSpot nearby;
         private RideableCar nearbyCar;
         private VehicleGarage nearbyGarage;
@@ -92,6 +93,8 @@ namespace Citygame.Game
             dayNight = FindObjectOfType<DayNightCycle>();
             mobileGraphics = FindObjectOfType<CitygameMobileGraphics>();
             if (mobileGraphics == null) mobileGraphics = gameObject.AddComponent<CitygameMobileGraphics>();
+            weatherSystem = FindObjectOfType<LagosWeatherSystem>();
+            if (weatherSystem == null) weatherSystem = gameObject.AddComponent<LagosWeatherSystem>();
             RefreshCityObjects();
             Load();
         }
