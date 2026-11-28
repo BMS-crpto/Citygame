@@ -21,11 +21,6 @@ namespace Citygame.World
             staffMember = isStaff;
         }
 
-        private void Start()
-        {
-            ambientMovement = GetComponent<InteriorNpc>();
-        }
-
         private void Update()
         {
             if (Time.time >= nextScanTime)
@@ -115,6 +110,7 @@ namespace Citygame.World
 
         private void Start()
         {
+            ambientMovement = GetComponent<InteriorNpc>();
             dialogue = NextDialogue();
         }
 
