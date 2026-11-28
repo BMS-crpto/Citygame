@@ -201,8 +201,11 @@ namespace Citygame.World
             currentGear = throttle < -0.08f ? "R" : (throttle > 0.08f || Mathf.Abs(currentSpeed) > 0.1f ? "D" : "N");
             if (Mathf.Abs(currentSpeed) < 0.025f) currentSpeed = 0f;
 
-            float steeringFactor = Mathf.Clamp01(Mathf.Abs(currentSpeed) / 2.5f);
-            float yaw = -steering * turnSpeed * steeringFactor * Mathf.Sign(currentSpeed == 0f ? 1f : currentSpeed) * Time.fixedDeltaTime;
+            float speedMagnitude = Mathf.Abs(currentSpeed);
+            float steeringFactor = Mathf.Clamp01(speedMagnitude / 2.5f);
+            float lowSpeedBoost = 1f + lowSpeedSteeringBoost * (1f - steeringFactor);
+            float steeringFactorWithResponse = steeringFactor * lowSpeedBoost * Mathf.Max(0.1f, steeringResponse / 5f);
+            float yaw = -steering * turnSpeed * steeringFactorWithResponse * Mathf.Sign(currentSpeed == 0f ? 1f : currentSpeed) * Time.fixedDeltaTime;
             Quaternion nextRotation = body != null ? body.rotation * Quaternion.Euler(0f, yaw, 0f) : transform.rotation * Quaternion.Euler(0f, yaw, 0f);
             Vector3 nextPosition = transform.position + transform.right * currentSpeed * Time.fixedDeltaTime;
             if (body != null)
