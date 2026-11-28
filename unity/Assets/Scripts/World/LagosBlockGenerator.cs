@@ -466,9 +466,8 @@ namespace Citygame.World
                 pedestrian.name = "Lagos Sidewalk Pedestrian " + (i + 1);
                 pedestrian.transform.SetParent(root, false);
                 pedestrian.transform.position = new Vector3(-34f + i * 9f, 0.9f, i % 2 == 0 ? 7.5f : -7.5f) + root.position;
-                pedestrian.transform.localScale = new Vector3(0.65f, 0.9f, 0.65f);
-                pedestrian.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(
-                    Random.Range(0.25f, 0.85f), Random.Range(0.2f, 0.75f), Random.Range(0.2f, 0.8f)));
+                pedestrian.transform.localScale = new Vector3(1.2f, 1f, 1.2f);
+                pedestrian.AddComponent<ProceduralCitizenVisual>();
                 SidewalkPedestrian walker = pedestrian.AddComponent<SidewalkPedestrian>();
                 walker.Configure(root.position.x - 38f, root.position.x + 38f, root.position.z + (i % 2 == 0 ? 7.5f : -7.5f));
             }
