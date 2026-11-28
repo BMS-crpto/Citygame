@@ -2,6 +2,22 @@ name: Unity Android build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - unity-android-workflow-fix
+    paths:
+      - "unity/**"
+      - ".github/workflows/unity-android.yml"
+  pull_request:
+    branches:
+      - unity-android-workflow-fix
+    paths:
+      - "unity/**"
+      - ".github/workflows/unity-android.yml"
+
+concurrency:
+  group: unity-android-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -10,18 +26,29 @@ jobs:
   android-build:
     name: Compile Unity project and build Android player
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Verify Unity project structure
+        shell: bash
+        run: |
+          test -f unity/ProjectSettings/ProjectVersion.txt
+          test -f unity/Packages/manifest.json
+          test -d unity/Assets/Scripts
+          grep -q "m_EditorVersion: 6000.0.32f1" unity/ProjectSettings/ProjectVersion.txt
+          echo "Unity project structure and editor version checks passed."
 
       - name: Verify Unity activation secrets are configured
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        shell: bash
         run: |
           if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo "::error::Unity activation secrets are missing. Configure a valid Unity activation method per GameCI documentation."
+            echo "::error::Unity activation secrets are missing. Configure UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD with a valid Unity activation method."
             exit 1
           fi
 
@@ -37,6 +64,14 @@ jobs:
           buildName: Citygame
           unityVersion: 6000.0.32f1
           allowDirtyBuild: true
+
+      - name: Verify Android build output
+        shell: bash
+        run: |
+          if ! find build -type f \\( -name '*.apk' -o -name '*.aab' \\) -print -quit | grep -q .; then
+            echo "::error::Unity completed without producing an APK or AAB artifact."
+            exit 1
+          fi
 
       - name: Upload Android build artifact
         uses: actions/upload-artifact@v4
