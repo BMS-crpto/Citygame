@@ -758,7 +758,7 @@ test('adaptive graphics sampler pauses its animation frame while the page is hid
 
 test('Unity OSM flat polygon importer creates only one object after mesh validation', () => {
   const source = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'LagosRealMapImporter.cs'), 'utf8');
-  const start = source.indexOf('static void MakeFlatPolygon');
+  const start = source.indexOf('static bool MakeFlatPolygon');
   const end = source.indexOf('static Material Mat', start);
   assert.ok(start >= 0 && end > start, 'flat polygon importer method exists');
   const method = source.slice(start, end);
