@@ -1,4 +1,5 @@
 using UnityEngine;
+using Citygame.World;
 
 namespace Citygame.Player
 {
@@ -24,10 +25,12 @@ namespace Citygame.Player
         private Vector2 mobileInput;
         private bool mobileJumpRequested;
         private bool mobileSprintRequested;
+        private ProceduralCitizenVisual citizenVisual;
 
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
+            citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>();
             if (cameraTransform == null && Camera.main != null)
                 cameraTransform = Camera.main.transform;
         }
@@ -67,6 +70,8 @@ namespace Citygame.Player
 
             verticalVelocity += gravity * Time.deltaTime;
             controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
+            if (citizenVisual != null)
+                citizenVisual.SetLocomotion(horizontalVelocity.sqrMagnitude > 0.08f);
         }
 
         public void SetMobileInput(Vector2 value) { mobileInput = Vector2.ClampMagnitude(value, 1f); }
