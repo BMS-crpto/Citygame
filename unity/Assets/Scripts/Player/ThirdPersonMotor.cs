@@ -73,6 +73,9 @@ namespace Citygame.Player
             verticalVelocity += gravity * Time.deltaTime;
             controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
             bool moving = horizontalVelocity.sqrMagnitude > 0.08f;
+            if (citizenVisual == null) citizenVisual = GetComponentInChildren<ProceduralCitizenVisual>(true);
+            if (importedAnimation == null)
+                importedAnimation = GetComponentInChildren<CitygameCharacterAnimationDriver>(true);
             if (citizenVisual != null) citizenVisual.SetLocomotion(moving);
             if (importedAnimation != null)
                 importedAnimation.SetLocomotion(moving, horizontalVelocity.magnitude / Mathf.Max(0.1f, sprintSpeed));
