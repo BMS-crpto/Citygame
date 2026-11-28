@@ -802,6 +802,14 @@ namespace Citygame.Game
             Save();
         }
 
+        public bool AddMissionReward(int amount)
+        {
+            if (amount <= 0) return false;
+            save.cash += amount;
+            Save();
+            return true;
+        }
+
         private void Save()
         {
             try
