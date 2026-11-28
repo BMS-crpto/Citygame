@@ -17,7 +17,7 @@ namespace Citygame.Business
     [CreateAssetMenu(menuName = "Citygame/Business Definition", fileName = "BusinessDefinition")]
     public sealed class BusinessDefinition : ScriptableObject
     {
-        [SerializeField] private string displayName = "New Lagos Business";
+        [SerializeField] private string displayName = "New Business";
         [SerializeField] private BusinessCategory category;
         [SerializeField, Min(0)] private long registrationCost = 150000;
         [SerializeField, Min(0)] private int maximumStaff = 10;

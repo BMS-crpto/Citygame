@@ -4,7 +4,7 @@ namespace Citygame.Business
 {
     public sealed class BusinessSpot : MonoBehaviour
     {
-        [SerializeField] private string businessName = "Lagos Business";
+        [SerializeField] private string businessName = "City Business";
         [SerializeField] private BusinessCategory category = BusinessCategory.Restaurant;
 
         public string BusinessName => businessName;

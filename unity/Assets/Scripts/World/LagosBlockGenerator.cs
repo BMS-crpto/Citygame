@@ -30,17 +30,17 @@ namespace Citygame.World
             CreateCube("Market Street", root, new Vector3(0, -0.07f, 18), new Vector3(90, 0.12f, 9), road);
             // Two north-south connectors turn the block into a small connected
             // street grid, linking the market, main road and southern storefronts.
-            CreateCube("Balogun Connector Street", root, new Vector3(-34f, -0.07f, 0f), new Vector3(9f, 0.12f, 54f), road);
-            CreateCube("Adeniran Connector Street", root, new Vector3(34f, -0.07f, 0f), new Vector3(9f, 0.12f, 54f), road);
+            CreateCube("West Connector Street", root, new Vector3(-34f, -0.07f, 0f), new Vector3(9f, 0.12f, 54f), road);
+            CreateCube("East Connector Street", root, new Vector3(34f, -0.07f, 0f), new Vector3(9f, 0.12f, 54f), road);
             CreateCube("South District Street", root, new Vector3(0f, -0.07f, -18f), new Vector3(90f, 0.12f, 9f), road);
             Material laneYellow = MaterialFor(new Color(0.96f, 0.72f, 0.12f));
             Material laneWhite = MaterialFor(new Color(0.88f, 0.88f, 0.82f));
             // Pale edge markings make the new junctions legible from the driving camera.
-            CreateCube("Balogun Connector edge west", root, new Vector3(-38.45f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
-            CreateCube("Balogun Connector edge east", root, new Vector3(-29.55f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
-            CreateCube("Adeniran Connector edge west", root, new Vector3(29.55f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
-            CreateCube("Adeniran Connector edge east", root, new Vector3(38.45f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
-            // Lagos-style double yellow center lines and pale road-edge markings.
+            CreateCube("West Connector edge west", root, new Vector3(-38.45f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
+            CreateCube("West Connector edge east", root, new Vector3(-29.55f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
+            CreateCube("East Connector edge west", root, new Vector3(29.55f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
+            CreateCube("East Connector edge east", root, new Vector3(38.45f, 0.012f, 0f), new Vector3(0.12f, 0.025f, 54f), laneWhite);
+            // Double yellow center lines and pale road-edge markings.
             CreateCube("Double yellow center line A", root, new Vector3(0, 0.012f, -0.12f), new Vector3(90, 0.025f, 0.11f), laneYellow);
             CreateCube("Double yellow center line B", root, new Vector3(0, 0.012f, 0.12f), new Vector3(90, 0.025f, 0.11f), laneYellow);
             CreateCube("Road edge line left", root, new Vector3(0, 0.012f, -5.45f), new Vector3(90, 0.025f, 0.12f), laneWhite);
@@ -57,14 +57,14 @@ namespace Citygame.World
             CreateCube("Main Road curb north", root, new Vector3(0, 0.14f, 6.05f), new Vector3(90, 0.22f, 0.18f), curb);
             CreateCube("Main Road curb south", root, new Vector3(0, 0.14f, -6.05f), new Vector3(90, 0.22f, 0.18f), curb);
 
-            CreateBuilding(root, districtName + " Ikeja Plaza", new Vector3(-20, 0, 13), new Vector3(9, 9, 8), concrete, BusinessCategory.Technology);
-            CreateBuilding(root, districtName + " Lekki Fashion House", new Vector3(-7, 0, 13), new Vector3(8, 5, 8), paint, BusinessCategory.FashionStore);
-            CreateBuilding(root, districtName + " Yaba Chop House", new Vector3(7, 0, 13), new Vector3(8, 5, 8), concrete, BusinessCategory.Restaurant);
-            CreateBuilding(root, districtName + " Surulere Supermart", new Vector3(20, 0, 13), new Vector3(9, 6, 8), green, BusinessCategory.Supermarket);
-            CreateBuilding(root, districtName + " Victoria Island Lounge", new Vector3(-20, 0, -13), new Vector3(9, 7, 8), paint, BusinessCategory.Lounge);
-            CreateBuilding(root, districtName + " Agege Barbershop", new Vector3(-7, 0, -13), new Vector3(8, 4.5f, 8), green, BusinessCategory.Barbershop);
-            CreateBuilding(root, districtName + " Ojota Car Wash", new Vector3(7, 0, -13), new Vector3(8, 4, 8), concrete, BusinessCategory.CarWash);
-            CreateBuilding(root, districtName + " Apapa Pharmacy", new Vector3(20, 0, -13), new Vector3(9, 5, 8), paint, BusinessCategory.Pharmacy);
+            CreateBuilding(root, districtName + " Beacon Plaza", new Vector3(-20, 0, 13), new Vector3(9, 9, 8), concrete, BusinessCategory.Technology);
+            CreateBuilding(root, districtName + " Marlow Fashion House", new Vector3(-7, 0, 13), new Vector3(8, 5, 8), paint, BusinessCategory.FashionStore);
+            CreateBuilding(root, districtName + " Copper Pot Diner", new Vector3(7, 0, 13), new Vector3(8, 5, 8), concrete, BusinessCategory.Restaurant);
+            CreateBuilding(root, districtName + " Northgate Supermart", new Vector3(20, 0, 13), new Vector3(9, 6, 8), green, BusinessCategory.Supermarket);
+            CreateBuilding(root, districtName + " Skyline Lounge", new Vector3(-20, 0, -13), new Vector3(9, 7, 8), paint, BusinessCategory.Lounge);
+            CreateBuilding(root, districtName + " Fifth Street Barbershop", new Vector3(-7, 0, -13), new Vector3(8, 4.5f, 8), green, BusinessCategory.Barbershop);
+            CreateBuilding(root, districtName + " Ridgeway Car Wash", new Vector3(7, 0, -13), new Vector3(8, 4, 8), concrete, BusinessCategory.CarWash);
+            CreateBuilding(root, districtName + " Dockside Pharmacy", new Vector3(20, 0, -13), new Vector3(9, 5, 8), paint, BusinessCategory.Pharmacy);
 
             for (int i = 0; i < 10; i++)
             {
@@ -74,11 +74,11 @@ namespace Citygame.World
             }
 
             // Parked vehicles add a usable transport layer to the generated block.
-            BuildCar(root, "Lagos Taxi", new Vector3(-28f, 0.65f, -3.2f), paint, VehicleStyle.Taxi);
+            BuildCar(root, "City Taxi", new Vector3(-28f, 0.65f, -3.2f), paint, VehicleStyle.Taxi);
             BuildCar(root, "City Sedan", new Vector3(-10f, 0.65f, -3.2f), green, VehicleStyle.Sedan);
-            BuildCar(root, "Lagos SUV", new Vector3(8f, 0.65f, -3.2f), concrete, VehicleStyle.Suv);
-            BuildCar(root, "Lagos Sports Coupe", new Vector3(26f, 0.65f, -3.2f), paint, VehicleStyle.Sports);
-            BuildCar(root, "Lagos City Bus", new Vector3(42f, 0.65f, -3.2f), green, VehicleStyle.Bus);
+            BuildCar(root, "City SUV", new Vector3(8f, 0.65f, -3.2f), concrete, VehicleStyle.Suv);
+            BuildCar(root, "City Sports Coupe", new Vector3(26f, 0.65f, -3.2f), paint, VehicleStyle.Sports);
+            BuildCar(root, "City Bus", new Vector3(42f, 0.65f, -3.2f), green, VehicleStyle.Bus);
 
             BuildGarage(root, concrete, paint);
             BuildPetrolStation(root, concrete, paint);
@@ -92,16 +92,16 @@ namespace Citygame.World
         {
             Vector3 centre = new Vector3(0f, 0f, -28f);
             // A recognisable roadside service bay with a wide open vehicle entrance.
-            CreateCube("Lagos Motor Works left wall", root, centre + new Vector3(-7.2f, 1.8f, 0f), new Vector3(1f, 3.6f, 9f), wall);
-            CreateCube("Lagos Motor Works right wall", root, centre + new Vector3(7.2f, 1.8f, 0f), new Vector3(1f, 3.6f, 9f), wall);
-            CreateCube("Lagos Motor Works rear wall", root, centre + new Vector3(0f, 1.8f, 4f), new Vector3(15f, 3.6f, 1f), wall);
-            CreateCube("Lagos Motor Works roof", root, centre + new Vector3(0f, 3.8f, 0f), new Vector3(15f, 0.45f, 9f), wall);
-            CreateCube("Lagos Motor Works sign", root, centre + new Vector3(0f, 3.15f, -4.65f), new Vector3(8f, 0.65f, 0.2f), sign);
-            GameObject servicePoint = new GameObject("Lagos Motor Works service point");
+            CreateCube("Ironworks Motors left wall", root, centre + new Vector3(-7.2f, 1.8f, 0f), new Vector3(1f, 3.6f, 9f), wall);
+            CreateCube("Ironworks Motors right wall", root, centre + new Vector3(7.2f, 1.8f, 0f), new Vector3(1f, 3.6f, 9f), wall);
+            CreateCube("Ironworks Motors rear wall", root, centre + new Vector3(0f, 1.8f, 4f), new Vector3(15f, 3.6f, 1f), wall);
+            CreateCube("Ironworks Motors roof", root, centre + new Vector3(0f, 3.8f, 0f), new Vector3(15f, 0.45f, 9f), wall);
+            CreateCube("Ironworks Motors sign", root, centre + new Vector3(0f, 3.15f, -4.65f), new Vector3(8f, 0.65f, 0.2f), sign);
+            GameObject servicePoint = new GameObject("Ironworks Motors service point");
             servicePoint.transform.SetParent(root, false);
             servicePoint.transform.position = centre + root.position + new Vector3(0f, 0f, -5.5f);
             VehicleGarage garage = servicePoint.AddComponent<VehicleGarage>();
-            garage.Configure("Lagos Motor Works", new Vector3(18f, 2.8f, 12f));
+            garage.Configure("Ironworks Motors", new Vector3(18f, 2.8f, 12f));
         }
 
         private static void BuildPetrolStation(Transform root, Material concrete, Material brand)
@@ -114,7 +114,7 @@ namespace Citygame.World
             Material white = MaterialFor(new Color(0.94f, 0.94f, 0.9f));
             Material black = MaterialFor(new Color(0.07f, 0.075f, 0.08f));
 
-            GameObject forecourt = CreateCube("Lagos petrol station forecourt", root,
+            GameObject forecourt = CreateCube("City petrol station forecourt", root,
                 centre + new Vector3(0f, 0.035f, 0f), new Vector3(13f, 0.12f, 18f), concrete);
             DisableVisualCollider(forecourt);
             GameObject roof = CreateCube("Petrol station canopy", root,
@@ -155,11 +155,11 @@ namespace Citygame.World
             DisableVisualCollider(sign);
             DisableVisualCollider(signFace);
 
-            GameObject servicePoint = new GameObject("Lagos petrol station fuel point");
+            GameObject servicePoint = new GameObject("City petrol station fuel point");
             servicePoint.transform.SetParent(root, false);
             servicePoint.transform.position = centre + root.position + new Vector3(0f, 0f, 5.4f);
             PetrolStation station = servicePoint.AddComponent<PetrolStation>();
-            station.Configure("Lagos Fuel Station", 9f);
+            station.Configure("Citygame Fuel Station", 9f);
         }
 
         private static void BuildAmbientTraffic(Transform root, Material firstPaint, Material secondPaint)
@@ -455,11 +455,11 @@ namespace Citygame.World
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float z = side * 8.1f;
-                    CreateCube("Lagos streetlight pole", root,
+                    CreateCube("city streetlight pole", root,
                         new Vector3(x, 2.6f, z), new Vector3(0.16f, 5.2f, 0.16f), poleMaterial);
-                    CreateCube("Lagos streetlight arm", root,
+                    CreateCube("city streetlight arm", root,
                         new Vector3(x + 0.55f, 5.05f, z), new Vector3(1.2f, 0.12f, 0.14f), poleMaterial);
-                    CreateCube("Lagos streetlight lamp", root,
+                    CreateCube("city streetlight lamp", root,
                         new Vector3(x + 1.08f, 4.96f, z), new Vector3(0.42f, 0.16f, 0.32f), lampMaterial);
                 }
             }
@@ -470,7 +470,7 @@ namespace Citygame.World
             for (int i = 0; i < 8; i++)
             {
                 GameObject pedestrian = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                pedestrian.name = "Lagos Sidewalk Pedestrian " + (i + 1);
+                pedestrian.name = "City Sidewalk Pedestrian " + (i + 1);
                 pedestrian.transform.SetParent(root, false);
                 pedestrian.transform.position = new Vector3(-34f + i * 9f, 0.9f, i % 2 == 0 ? 7.5f : -7.5f) + root.position;
                 pedestrian.transform.localScale = new Vector3(0.65f, 0.9f, 0.65f);
@@ -570,7 +570,7 @@ namespace Citygame.World
                 new Vector3(size.x * 0.82f, 0.07f, 0.24f), trim);
 
             // Ground-floor shop awning and slim supports make storefronts read
-            // as distinct Lagos businesses from the street camera.
+            // as distinct businesses from the street camera.
             Material awning = MaterialFor(new Color(0.72f, 0.24f, 0.10f));
             CreateCube(name + " storefront awning", root,
                 new Vector3(position.x, position.y + groundFloorHeight + 0.12f, frontZ - 0.62f),

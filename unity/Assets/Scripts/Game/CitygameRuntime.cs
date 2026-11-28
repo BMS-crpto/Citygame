@@ -70,7 +70,7 @@ namespace Citygame.Game
         private bool petrolStationOpen;
         private bool garageShopOpen;
         private int garagePaintIndex;
-        private string notice = "Welcome to Lagos Life. Explore and build your business.";
+        private string notice = "Welcome to Citygame. Explore and build your business.";
         private bool menuOpen;
         private int selectedBusinessIndex;
         private int companyPageOffset;
@@ -187,7 +187,7 @@ namespace Citygame.Game
             GUI.skin.button.fontSize = Mathf.Clamp(Screen.width / 58, 13, 20);
             GUI.skin.label.fontSize = Mathf.Clamp(Screen.width / 62, 13, 19);
             bool portrait = Screen.height > Screen.width;
-            GUI.Box(new Rect(12, 12, 250, 70), "LAGOS LIFE");
+            GUI.Box(new Rect(12, 12, 250, 70), "CITYGAME");
             GUI.Label(new Rect(24, 42, 220, 26), "₦" + save.cash.ToString("N0"));
             GUI.Label(new Rect(12, 84, Mathf.Min(Screen.width - 24, 380), 24), "Energy " + save.energy.ToString("0") + " | Hunger " + save.hunger.ToString("0") + " | Hygiene " + save.hygiene.ToString("0"));
             if (dayNight != null) GUI.Label(new Rect(24, 62, 220, 20), dayNight.ClockText);
@@ -308,7 +308,7 @@ namespace Citygame.Game
                     if (GUI.Button(new Rect(x1, y1, w, 46f), "SEDAN\n₦850,000"))
                         PurchaseGarageVehicle("City Sedan", 0, 850000, new Color(0.18f, 0.32f, 0.58f));
                     if (GUI.Button(new Rect(x2, y1, w, 46f), "SUV\n₦2,200,000"))
-                        PurchaseGarageVehicle("Lagos SUV", 2, 2200000, new Color(0.12f, 0.14f, 0.17f));
+                        PurchaseGarageVehicle("City SUV", 2, 2200000, new Color(0.12f, 0.14f, 0.17f));
                     if (GUI.Button(new Rect(x1, y2, w, 46f), "SPORTS COUPE\n₦3,000,000"))
                         PurchaseGarageVehicle("Sports Coupe", 4, 3000000, new Color(0.72f, 0.08f, 0.06f));
                     if (GUI.Button(new Rect(x2, y2, w, 46f), "CITY BUS\n₦4,000,000"))
@@ -330,7 +330,7 @@ namespace Citygame.Game
                         if (GUI.Button(new Rect(panel.x + 12f, panel.y + 88f, panel.width - 24f, 42f), "REPAIR · ₦25,000"))
                         {
                             if (save.cash < 25000) notice = "Not enough cash for repairs.";
-                            else { save.cash -= 25000; serviceCar.Repair(); Save(); notice = "Vehicle repaired at Lagos Motor Works."; }
+                            else { save.cash -= 25000; serviceCar.Repair(); Save(); notice = "Vehicle repaired at Ironworks Motors."; }
                         }
                         if (GUI.Button(new Rect(panel.x + 12f, panel.y + 136f, panel.width - 24f, 42f), "REFUEL · ₦8,000"))
                         {
@@ -387,7 +387,7 @@ namespace Citygame.Game
             {
                 GUI.color = Color.white;
                 GUI.Label(new Rect(appArea.x + 12f, appArea.y + 8f, appArea.width - 24f, 52f),
-                    "Lagos Life\n₦" + save.cash.ToString("N0") + "  •  " + save.businesses.Count + " companies");
+                    "Citygame\n₦" + save.cash.ToString("N0") + "  •  " + save.businesses.Count + " companies");
                 GUI.color = Color.white;
                 string[] names = { "Business", "Map", "Social", "Wallet", "Jobs", "Activities", "Settings", "Cars", "Profile" };
                 string[] glyphs = { "🏢", "🗺", "💬", "₦", "💼", "🎯", "⚙", "🚗", "👤" };
@@ -492,7 +492,7 @@ namespace Citygame.Game
                 }
                 else if (activePhoneApp == "Map")
                 {
-                    GUI.Label(new Rect(x, y, w, 34f), "LAGOS CITY MAP · 9 CONNECTED DISTRICTS"); y += 38f;
+                    GUI.Label(new Rect(x, y, w, 34f), "CITY MAP · 9 CONNECTED DISTRICTS"); y += 38f;
                     GUI.Label(new Rect(x, y, w, 34f), "Nearby: " + (nearby != null ? nearby.BusinessName : "No storefront in range")); y += 38f;
                     Rect mapRect = new Rect(x, y, w, 260f);
                     GUI.color = new Color(0.78f, 0.84f, 0.76f);
@@ -524,7 +524,7 @@ namespace Citygame.Game
                 else if (activePhoneApp == "Social")
                 {
                     GUI.Label(new Rect(x, y, w, 32f), "CITY FEED · LOCAL"); y += 34f;
-                    GUI.Label(new Rect(x, y, w, 24f), "What's happening in Lagos?");
+                    GUI.Label(new Rect(x, y, w, 24f), "What's happening in the city?");
                     socialDraft = GUI.TextArea(new Rect(x, y + 26f, w, 78f), socialDraft); y += 112f;
                     if (GUI.Button(new Rect(x, y, w, 42f), "Publish post"))
                     {
@@ -545,7 +545,7 @@ namespace Citygame.Game
                     {
                         SocialPost post = save.posts[p];
                         GUI.Box(new Rect(x, y, w, 118f + post.replies.Count * 26f), GUIContent.none);
-                        GUI.Label(new Rect(x + 8f, y + 6f, w - 16f, 22f), post.author + " · Lagos Life");
+                        GUI.Label(new Rect(x + 8f, y + 6f, w - 16f, 22f), post.author + " · Citygame");
                         GUI.Label(new Rect(x + 8f, y + 30f, w - 16f, 42f), post.message);
                         if (GUI.Button(new Rect(x + 8f, y + 76f, (w - 20f) * 0.48f, 32f), "♥ Like (" + post.likes + ")"))
                         {
@@ -586,7 +586,7 @@ namespace Citygame.Game
                 }
                 else if (activePhoneApp == "Activities")
                 {
-                    GUI.Label(new Rect(x, y, w, 34f), "LAGOS CITY ACTIVITIES"); y += 40f;
+                    GUI.Label(new Rect(x, y, w, 34f), "CITY ACTIVITIES"); y += 40f;
                     GUI.Label(new Rect(x, y, w, 44f), "Take a break from business. Explore the city, meet residents and enjoy local activities."); y += 52f;
                     GUI.Box(new Rect(x, y, w, 78f), "COMMUNITY FOOTBALL\nJoin a casual neighbourhood match. Costs 10 energy and adds 20 fun."); y += 86f;
                     if (GUI.Button(new Rect(x, y, w, 42f), "Play neighbourhood football"))
@@ -602,7 +602,7 @@ namespace Citygame.Game
                         else { save.cash -= 2500; save.fun = Mathf.Clamp(save.fun + 25f, 0f, 100f); Save(); notice = "Cinema visit complete. Enjoy your evening."; }
                     }
                     y += 50f;
-                    GUI.Box(new Rect(x, y, w, 78f), "LAGOS FOOD FESTIVAL\nTry local food and restore hunger. Costs ₦1,800."); y += 86f;
+                    GUI.Box(new Rect(x, y, w, 78f), "CITY FOOD FESTIVAL\nTry local food and restore hunger. Costs ₦1,800."); y += 86f;
                     if (GUI.Button(new Rect(x, y, w, 42f), "Visit food festival · ₦1,800"))
                     {
                         if (save.cash < 1800) notice = "Not enough cash for the food festival.";
@@ -641,7 +641,7 @@ namespace Citygame.Game
                 }
                 else if (activePhoneApp == "Jobs")
                 {
-                    GUI.Label(new Rect(x, y, w, 34f), "LAGOS JOB BOARD"); y += 40f;
+                    GUI.Label(new Rect(x, y, w, 34f), "CITY JOB BOARD"); y += 40f;
                     GUI.Label(new Rect(x, y, w, 38f), "Career earnings: ₦" + save.jobEarnings.ToString("N0")); y += 42f;
                     GUI.Box(new Rect(x, y, w, 76f), "District delivery shift\nComplete a simple local prototype shift to earn ₦5,000."); y += 86f;
                     if (GUI.Button(new Rect(x, y, w, 42f), "Work shift · Earn ₦5,000"))
@@ -657,13 +657,13 @@ namespace Citygame.Game
                 else if (activePhoneApp == "Cars")
                 {
                     GUI.Label(new Rect(x, y, w, 34f), "VEHICLE GARAGE"); y += 40f;
-                    GUI.Box(new Rect(x, y, w, 84f), nearbyCar != null ? (nearbyCar.IsOccupied ? "You are driving a nearby vehicle.\nUse EXIT CAR to leave." : "A vehicle is nearby.\nUse ENTER CAR to drive.") : "No vehicle nearby.\nExplore Lagos to find a ride."); y += 94f;
+                    GUI.Box(new Rect(x, y, w, 84f), nearbyCar != null ? (nearbyCar.IsOccupied ? "You are driving a nearby vehicle.\nUse EXIT CAR to leave." : "A vehicle is nearby.\nUse ENTER CAR to drive.") : "No vehicle nearby.\nExplore the city to find a ride."); y += 94f;
                     GUI.Label(new Rect(x, y, w, 48f), "Driving controls: use the on-screen directional pad.\nVehicles are part of the local prototype.");
                 }
                 else if (activePhoneApp == "Profile")
                 {
                     GUI.Label(new Rect(x, y, w, 34f), "PLAYER PROFILE"); y += 40f;
-                    GUI.Box(new Rect(x, y, w, 152f), "Lagos Resident\nWallet: ₦" + save.cash.ToString("N0") + "\nOwned companies: " + save.businesses.Count + "\nCity feed posts: " + save.posts.Count + "\nEnergy: " + save.energy.ToString("0") + "  Hunger: " + save.hunger.ToString("0") + "\nHygiene: " + save.hygiene.ToString("0") + "  Fun: " + save.fun.ToString("0")); y += 162f;
+                    GUI.Box(new Rect(x, y, w, 152f), "City Resident\nWallet: ₦" + save.cash.ToString("N0") + "\nOwned companies: " + save.businesses.Count + "\nCity feed posts: " + save.posts.Count + "\nEnergy: " + save.energy.ToString("0") + "  Hunger: " + save.hunger.ToString("0") + "\nHygiene: " + save.hygiene.ToString("0") + "  Fun: " + save.fun.ToString("0")); y += 162f;
                     if (GUI.Button(new Rect(x, y, w, 42f), "Rest at home · Restore energy")) { save.energy = Mathf.Clamp(save.energy + 35f, 0f, 100f); save.fun = Mathf.Clamp(save.fun + 10f, 0f, 100f); Save(); notice = "You rested. Energy restored."; }
                     y += 50f;
                     if (GUI.Button(new Rect(x, y, w, 42f), "Eat a meal · ₦1,500")) { if (save.cash < 1500) notice = "Not enough money for a meal."; else { save.cash -= 1500; save.hunger = Mathf.Clamp(save.hunger + 35f, 0f, 100f); Save(); notice = "Meal purchased. Hunger reduced."; } }
@@ -693,7 +693,7 @@ namespace Citygame.Game
             save.cash -= price;
             Save();
             garageShopOpen = false;
-            notice = modelName + " purchased. Your vehicle is ready at Lagos Motor Works.";
+            notice = modelName + " purchased. Your vehicle is ready at Ironworks Motors.";
             RefreshCityObjects();
         }
 
@@ -762,7 +762,7 @@ namespace Citygame.Game
             if (activeInterior != null) Destroy(activeInterior.gameObject);
             activeInterior = null;
             interiorActive = false;
-            notice = "Returned to the Lagos street.";
+            notice = "Returned to the city street.";
         }
 
         private void Register(BusinessSpot spot)

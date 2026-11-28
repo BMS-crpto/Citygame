@@ -10,7 +10,7 @@ namespace Citygame.World
 
         public void Configure(string name, Vector3 size)
         {
-            GarageName = string.IsNullOrEmpty(name) ? "Lagos Motor Works" : name;
+            GarageName = string.IsNullOrEmpty(name) ? "Ironworks Motors" : name;
             BoxCollider zone = GetComponent<BoxCollider>();
             zone.isTrigger = true;
             zone.size = size;
