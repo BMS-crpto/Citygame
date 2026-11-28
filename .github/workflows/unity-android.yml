@@ -65,6 +65,7 @@ jobs:
           buildMethod: Citygame.Editor.CitygameAndroidBuild.Build
           unityVersion: 6000.0.32f1
           androidTargetSdkVersion: AndroidApiLevel35
+          # Mirrors the API 35 setting applied and saved by CitygameAndroidBuild.
           allowDirtyBuild: true
 
       - name: Verify Android build output
