@@ -58,6 +58,7 @@ namespace Citygame.Editor
             playerVisual.transform.SetParent(player.transform, false);
             playerVisual.transform.localPosition = new Vector3(0f, -1f, 0f);
             playerVisual.AddComponent<ProceduralCitizenVisual>();
+            playerVisual.AddComponent<CitygameCharacterAssetBinder>();
             player.AddComponent<ThirdPersonMotor>();
 
             GameObject cameraObject = new GameObject("Main Camera");
