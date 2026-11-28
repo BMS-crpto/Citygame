@@ -168,10 +168,12 @@ namespace Citygame.World
             // parked cars and storefront entrances.
             GameObject eastbound = CreateCube("Market Street traffic eastbound", root,
                 new Vector3(-40f, 0.62f, 18.5f), new Vector3(3.5f, 0.72f, 1.65f), firstPaint);
+            eastbound.AddComponent<TrafficCarVisual>();
             TrafficVehicle eastDriver = eastbound.AddComponent<TrafficVehicle>();
             eastDriver.Configure(root.position.x - 42f, root.position.x + 42f, root.position.z + 18.5f, 1, 5.5f);
             GameObject westbound = CreateCube("Market Street traffic westbound", root,
                 new Vector3(40f, 0.62f, 21.5f), new Vector3(3.5f, 0.72f, 1.65f), secondPaint);
+            westbound.AddComponent<TrafficCarVisual>();
             TrafficVehicle westDriver = westbound.AddComponent<TrafficVehicle>();
             westDriver.Configure(root.position.x - 42f, root.position.x + 42f, root.position.z + 21.5f, -1, 4.8f);
         }
