@@ -10,6 +10,9 @@ namespace Citygame.World
         [SerializeField, Min(1f)] private float turnSpeed = 72f;
         [SerializeField, Min(0.1f)] private float acceleration = 5.5f;
         [SerializeField, Min(0.1f)] private float braking = 11f;
+        [SerializeField, Range(0.1f, 1f)] private float reverseSpeedMultiplier = 0.45f;
+        [SerializeField, Min(0f)] private float steeringResponse = 5f;
+        [SerializeField, Min(0f)] private float lowSpeedSteeringBoost = 0.35f;
         [SerializeField, Min(0.1f)] private float steeringWheelAngle = 420f;
         [SerializeField] private Transform seatPoint;
         [SerializeField] private Transform exitPoint;
@@ -35,6 +38,7 @@ namespace Citygame.World
         private readonly RaycastHit[] suspensionHits = new RaycastHit[16];
         private readonly float[] suspensionRest = { -0.18f, -0.18f, -0.18f, -0.18f };
         private float steeringVisual;
+        private float steeringVelocity;
 
         public bool IsOccupied => occupied;
         public bool IsCockpitView => cockpitView;
@@ -185,7 +189,9 @@ namespace Citygame.World
             float throttle = driveInput.y;
             float steering = driveInput.x;
             float vehiclePower = Mathf.Lerp(0.45f, 1f, conditionPercent / 100f);
-            float targetSpeed = throttle * driveSpeed * vehiclePower;
+            float availableFuel = fuelPercent > 0f ? 1f : 0f;
+            float speedLimit = throttle < 0f ? driveSpeed * reverseSpeedMultiplier : driveSpeed;
+            float targetSpeed = throttle * speedLimit * vehiclePower * availableFuel;
             bool brakingInput = Mathf.Abs(throttle) < 0.05f || (Mathf.Abs(currentSpeed) > 0.1f && Mathf.Sign(targetSpeed) != Mathf.Sign(currentSpeed));
             float rate = brakingInput ? braking : acceleration;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * Time.fixedDeltaTime);
