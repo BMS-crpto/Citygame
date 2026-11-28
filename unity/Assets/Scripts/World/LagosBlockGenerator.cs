@@ -554,6 +554,9 @@ namespace Citygame.World
                 pedestrian.transform.position = new Vector3(-34f + i * 9f, 0.9f, i % 2 == 0 ? 7.5f : -7.5f) + root.position;
                 pedestrian.transform.localScale = new Vector3(1.2f, 1f, 1.2f);
                 pedestrian.AddComponent<ProceduralCitizenVisual>();
+                CitygameCharacterAssetBinder importedCharacter =
+                    pedestrian.AddComponent<CitygameCharacterAssetBinder>();
+                importedCharacter.Configure(i % 2 == 0 ? "character_male" : "character_female");
                 SidewalkPedestrian walker = pedestrian.AddComponent<SidewalkPedestrian>();
                 walker.Configure(root.position.x - 38f, root.position.x + 38f, root.position.z + (i % 2 == 0 ? 7.5f : -7.5f));
             }
