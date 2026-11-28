@@ -128,8 +128,7 @@ namespace Citygame.World
             renderers = root.GetComponentsInChildren<Renderer>(true);
             bounds = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-            root.position -= new Vector3(bounds.center.x, bounds.min.y, bounds.center.z) -
-                             new Vector3(root.position.x, root.position.y, root.position.z);
+            root.position += new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z);
         }
     }
 
@@ -139,6 +138,8 @@ namespace Citygame.World
         [SerializeField] private string assetId = "character_male";
         [SerializeField] private bool hideProceduralFallbackOnSuccess = true;
         private bool started;
+
+        public void Configure(string modelId) { if (!string.IsNullOrEmpty(modelId)) assetId = modelId; }
 
         private async void Start()
         {
