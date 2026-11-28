@@ -50,3 +50,7 @@ Start as one of 3 origins:
 Play am now. Share am for your group. If you be investor, creator, or brand wey wan enter Lagos culture - DM @BMS-crpto
 
 **CITY LIFE: Your City. Your Story. Your Hustle.**
+## Emergency response roadmap update
+- Initial browser-server dispatch is now implemented for witness-triggered police response and player-requested ambulance transport to the hospital map location.
+- The response is intentionally stylised and non-graphic. Next work: visible emergency vehicles, dispatch markers/status UI, NPC responders, clinic interior/recovery interactions, and multiplayer abuse-prevention coverage.
+- Unity support remains planned and must use the same server-authoritative protocol after Unity multiplayer networking is integrated.

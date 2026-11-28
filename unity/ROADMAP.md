@@ -59,3 +59,5 @@ The first code foundation is `Assets/Scripts/Game/MissionAbilityController.cs`.
 10. Add activities, dynamic city systems, audio and visual polish.
 11. Run Android performance, regression, install/upgrade and save migration tests.
 12. Ship only after the Unity Android workflow produces a verified APK and real device tests pass.
+## Emergency dispatch status
+The browser server has an initial emergency-dispatch implementation: police calls can be triggered by nearby NPC witnesses during the existing in-game theft actions, and the mobile client can request an ambulance. The server owns dispatch timing and cooldowns; police arrival uses the existing short jail/escort state, while ambulance arrival transfers the player to the Lagos City Hospital map point. This is a prototype service simulation, not completed emergency-service AI. Unity integration, visible vehicles/responders, clinic interiors, and device verification remain open.

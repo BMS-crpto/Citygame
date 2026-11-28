@@ -5,6 +5,7 @@ on:
     branches:
       - unity-android-workflow-fix
       - multiplayer-authoritative-movement
+      - street-encounter-design
     paths:
       - 'server.js'
       - 'lib/**'

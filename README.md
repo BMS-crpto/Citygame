@@ -59,3 +59,7 @@ Needs Node 18+. Progress is saved to `saves.json` and `accounts.json` next to th
 
 In `server.js`: `INCOME_MULT` (pay multiplier), `START` (starting cash per path), `DADDY` (Lapo discount).
 The nepo "empire" mission goal is 5x `START.nepo`, so change them together.
+## Emergency response (browser server)
+- NPC witnesses near a reported in-game theft can dispatch police; the server tracks the dispatch and applies a short, non-graphic arrest/escort outcome if the player remains wanted when officers arrive.
+- The mobile HUD includes a **Call Ambulance** control. Ambulance requests are rate-limited, server-dispatched, and transfer the requesting player to the Lagos City Hospital map location after the response delay.
+- Dispatch is currently a lightweight server simulation: police/ambulance vehicles, visible paramedic/police NPCs, clinic interiors, and detailed injury/medical gameplay are not yet implemented. The Unity client is not connected to this browser dispatch protocol.

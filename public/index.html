@@ -2832,6 +2832,17 @@ document.getElementById('play').onclick=()=>{
 };
 document.getElementById('act').onclick=()=>{audioInit();ws&&sendWS(JSON.stringify({t:'action'}))};
 (function(){
+  if(document.getElementById('ambulanceCall')) return;
+  const button=document.createElement('button');
+  button.id='ambulanceCall';
+  button.type='button';
+  button.textContent='🚑 CALL AMBULANCE';
+  button.setAttribute('aria-label','Request ambulance assistance');
+  button.style.cssText='position:fixed;right:12px;bottom:112px;z-index:80;min-height:44px;padding:0 14px;border:1px solid #ffffff55;border-radius:12px;background:#a51f2b;color:#fff;font-weight:800;font-size:12px;box-shadow:0 4px 16px #0006;touch-action:manipulation';
+  button.addEventListener('click',()=>{if(ws&&ws.readyState===1)sendWS(JSON.stringify({t:'emergency',service:'ambulance'}));else toast('Connect to the city first')});
+  document.body.appendChild(button);
+})();
+(function(){
   const PH=['👋 Hello!','How far? 😄','Where are you going?','Hop in! 🚗','Wait for me!','Let\'s go to the gallery 🚘','See you tomorrow 🙏','Thank you!','Nice car! 🔥','Wetin dey happen?'];
   const b=document.createElement('button');b.textContent='💬';b.style.cssText='position:fixed;left:8px;bottom:160px;z-index:55;width:44px;height:44px;border-radius:22px;border:0;background:#1f2937cc;color:#fff;font-size:20px';
   const p=document.createElement('div');p.style.cssText='position:fixed;left:8px;bottom:210px;z-index:55;display:none;flex-direction:column;gap:5px;background:#111827ee;padding:8px;border-radius:12px;max-width:210px';
