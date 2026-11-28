@@ -296,16 +296,26 @@ namespace Citygame.World
         private static readonly int MoveSpeedHash = Animator.StringToHash("MoveSpeed");
         private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
         private static readonly int GroundedHash = Animator.StringToHash("Grounded");
+
         private Animator animator;
         private Animation legacyAnimation;
         private string locomotionClip;
+        private bool hasSpeed;
+        private bool hasMoveSpeed;
+        private bool hasIsMoving;
+        private bool hasGrounded;
         private bool moving;
+        private bool bound;
 
         public void Bind(Transform characterRoot)
         {
             if (characterRoot == null) return;
+
             animator = characterRoot.GetComponentInChildren<Animator>(true);
             legacyAnimation = characterRoot.GetComponentInChildren<Animation>(true);
+            locomotionClip = null;
+            hasSpeed = hasMoveSpeed = hasIsMoving = hasGrounded = false;
+
             if (legacyAnimation != null)
             {
                 foreach (AnimationState state in legacyAnimation)
@@ -314,26 +324,41 @@ namespace Citygame.World
                     if (locomotionClip == null) locomotionClip = state.clip.name;
                 }
             }
-            if (animator != null) animator.applyRootMotion = false;
+
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+                AnimatorControllerParameter[] parameters = animator.parameters;
+                for (int i = 0; i < parameters.Length; i++)
+                {
+                    AnimatorControllerParameter parameter = parameters[i];
+                    if (parameter.type == AnimatorControllerParameterType.Float)
+                    {
+                        if (parameter.nameHash == SpeedHash) hasSpeed = true;
+                        else if (parameter.nameHash == MoveSpeedHash) hasMoveSpeed = true;
+                    }
+                    else if (parameter.type == AnimatorControllerParameterType.Bool)
+                    {
+                        if (parameter.nameHash == IsMovingHash) hasIsMoving = true;
+                        else if (parameter.nameHash == GroundedHash) hasGrounded = true;
+                    }
+                }
+            }
+            bound = true;
         }
 
         public void SetLocomotion(bool isMoving, float normalizedSpeed = 1f)
         {
+            if (!bound || (animator == null && legacyAnimation == null)) return;
+
             moving = isMoving;
             float speed = isMoving ? Mathf.Clamp01(normalizedSpeed) : 0f;
-            if (animator != null && animator.runtimeAnimatorController != null)
+            if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
             {
-                foreach (AnimatorControllerParameter parameter in animator.parameters)
-                {
-                    if (parameter.nameHash == SpeedHash && parameter.type == AnimatorControllerParameterType.Float)
-                        animator.SetFloat(SpeedHash, speed, 0.12f, Time.deltaTime);
-                    else if (parameter.nameHash == MoveSpeedHash && parameter.type == AnimatorControllerParameterType.Float)
-                        animator.SetFloat(MoveSpeedHash, speed, 0.12f, Time.deltaTime);
-                    else if (parameter.nameHash == IsMovingHash && parameter.type == AnimatorControllerParameterType.Bool)
-                        animator.SetBool(IsMovingHash, isMoving);
-                    else if (parameter.nameHash == GroundedHash && parameter.type == AnimatorControllerParameterType.Bool)
-                        animator.SetBool(GroundedHash, true);
-                }
+                if (hasSpeed) animator.SetFloat(SpeedHash, speed, 0.12f, Time.deltaTime);
+                if (hasMoveSpeed) animator.SetFloat(MoveSpeedHash, speed, 0.12f, Time.deltaTime);
+                if (hasIsMoving) animator.SetBool(IsMovingHash, isMoving);
+                if (hasGrounded) animator.SetBool(GroundedHash, true);
             }
             else if (legacyAnimation != null && !string.IsNullOrEmpty(locomotionClip))
             {
@@ -342,7 +367,7 @@ namespace Citygame.World
                     if (!legacyAnimation.IsPlaying(locomotionClip))
                         legacyAnimation.CrossFade(locomotionClip, 0.18f);
                 }
-                else legacyAnimation.Stop();
+                else if (legacyAnimation.isPlaying) legacyAnimation.Stop();
             }
         }
 
@@ -350,9 +375,13 @@ namespace Citygame.World
         {
             get
             {
-                return (animator != null && animator.avatar != null && animator.avatar.isValid &&
-                    animator.runtimeAnimatorController != null && animator.runtimeAnimatorController.animationClips.Length > 0) ||
-                    (legacyAnimation != null && legacyAnimation.GetClipCount() > 0);
+                if (animator != null && animator.avatar != null && animator.avatar.isValid &&
+                    animator.runtimeAnimatorController != null)
+                {
+                    AnimationClip[] clips = animator.runtimeAnimatorController.animationClips;
+                    if (clips != null && clips.Length > 0) return true;
+                }
+                return legacyAnimation != null && legacyAnimation.GetClipCount() > 0;
             }
         }
     }
