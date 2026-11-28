@@ -32,3 +32,8 @@ GitHub Actions runs the same server and browser-JavaScript syntax checks on push
 - `public/models/` — 3D model assets
 - `scripts/` — developer maintenance scripts
 - `.github/workflows/` — automated repository checks
+## Emergency-response development checks
+- `lib/emergency-dispatch.js` owns service arrival timing, active dispatch records, and per-player/service cooldowns.
+- `tests/emergency-dispatch.test.js` covers invalid requests, arrival timing, room isolation, and duplicate-call rate limits.
+- Browser server integration is in `server.js`; the ambulance request control is in `public/index.html`.
+- Verify with `npm test` and `npm run check`. A passing server test does not prove full visual/device gameplay; test the mobile HUD and response flow in a browser separately.
