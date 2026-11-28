@@ -175,6 +175,42 @@ namespace Citygame.Game
             return ruleLookup.TryGetValue(ability, out AbilityRule rule) ? rule.activeSeconds : 0f;
         }
 
+
+        private void OnGUI()
+        {
+            if (!IsMissionActive || allowed.Count == 0) return;
+            float button = Mathf.Clamp(Screen.width * 0.105f, 54f, 78f);
+            float gap = 6f;
+            float totalWidth = button * 4f + gap * 3f;
+            float startX = Screen.width - totalWidth - 12f;
+            float startY = Screen.height - button * 2f - gap - 18f;
+
+            GUI.color = new Color(0.025f, 0.04f, 0.065f, 0.9f);
+            GUI.Box(new Rect(startX - 6f, startY - 32f, totalWidth + 12f, button * 2f + gap + 42f), GUIContent.none);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(startX, startY - 27f, totalWidth, 22f),
+                "MISSION ENERGY  " + Mathf.RoundToInt(energy) + "/" + Mathf.RoundToInt(maximumEnergy));
+
+            int index = 0;
+            foreach (MissionAbility ability in allowed)
+            {
+                int col = index % 4;
+                int row = index / 4;
+                Rect rect = new Rect(startX + col * (button + gap), startY + row * (button + gap), button, button);
+                float cooldown = GetCooldownRemaining(ability);
+                string label = ability.ToString().Replace("Lightning", "L-").Replace("Energy", "E-");
+                if (cooldown > 0f) label += "\n" + cooldown.ToString("0.0") + "s";
+                else if (energy < GetEnergyCost(ability)) label += "\nLOW ENERGY";
+                if (cooldown <= 0f && energy >= GetEnergyCost(ability))
+                    GUI.color = new Color(0.15f, 0.48f, 0.72f, 0.95f);
+                else
+                    GUI.color = new Color(0.22f, 0.24f, 0.28f, 0.95f);
+                if (GUI.Button(rect, label)) TryActivate(ability);
+                index++;
+            }
+            GUI.color = Color.white;
+        }
+
         private void RebuildRuleLookup()
         {
             if (ruleLookup == null) return;
