@@ -450,7 +450,8 @@ namespace Citygame.World
             started = true;
             bool success = await CitygameAssetLibrary.Instantiate(assetId, transform, assetId);
             if (this == null) return;
-            if (!success) Debug.LogWarning("Interior prop fallback active: " + assetId);
+            if (!success && !CitygameProceduralAssetPack.Build(assetId, transform))
+                Debug.LogWarning("No imported or procedural interior asset is registered for: " + assetId);
         }
     }
 
@@ -465,7 +466,8 @@ namespace Citygame.World
             started = true;
             bool success = await CitygameAssetLibrary.Instantiate(assetId, transform, assetId);
             if (this == null) return;
-            if (!success) Debug.LogWarning("World asset fallback active: " + assetId);
+            if (!success && !CitygameProceduralAssetPack.Build(assetId, transform))
+                Debug.LogWarning("No imported or procedural world asset is registered for: " + assetId);
         }
     }
 
