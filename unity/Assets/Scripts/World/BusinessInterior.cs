@@ -114,6 +114,8 @@ namespace Citygame.World
                 visual.transform.SetParent(npc.transform, false);
                 visual.transform.localPosition = Vector3.zero;
                 visual.AddComponent<ProceduralCitizenVisual>();
+                CitygameCharacterAssetBinder importedCharacter = visual.AddComponent<CitygameCharacterAssetBinder>();
+                importedCharacter.Configure(i % 2 == 0 ? "character_female" : "character_male");
             }
         }
 
