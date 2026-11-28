@@ -831,7 +831,7 @@ namespace Citygame.Game
             activePlayerHomeInterior = PlayerHomeInterior.Create(roomOrigin);
             CharacterController controller = motor.GetComponent<CharacterController>();
             if (controller != null) controller.enabled = false;
-            motor.transform.SetPositionAndRotation(roomOrigin + new Vector3(-4.5f, 0.1f, -3.6f), Quaternion.identity);
+            motor.transform.SetPositionAndRotation(roomOrigin + new Vector3(0f, 0.1f, -5.3f), Quaternion.identity);
             if (controller != null) controller.enabled = true;
             playerHomeInteriorActive = true;
             nearbyPlayerHome = null;
