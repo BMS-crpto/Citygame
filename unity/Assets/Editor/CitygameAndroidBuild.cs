@@ -32,6 +32,9 @@ namespace Citygame.Editor
             PlayerSettings.bundleVersion = "0.1.0";
             PlayerSettings.Android.bundleVersionCode = 1;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CitygameBuild] Android target SDK pinned to API 35.");
 
             string outputDirectory = Path.GetFullPath("build/Android");
             Directory.CreateDirectory(outputDirectory);
