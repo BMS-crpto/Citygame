@@ -206,6 +206,43 @@ namespace Citygame.World
                 CreatePart("Citizen wrist band", PrimitiveType.Cylinder,
                     new Vector3(0.25f * width, shoulderY - armLength * 0.72f, 0f),
                     new Vector3(0.078f, 0.025f, 0.078f), detailMat);
+
+            // Small garment details improve silhouette readability without
+            // adding expensive skinned meshes or nationality-based styling.
+            if (random.NextDouble() > 0.58)
+            {
+                CreatePart("Citizen left shirt pocket", PrimitiveType.Cube,
+                    new Vector3(-0.105f * width, height * 0.66f, 0.205f * width),
+                    new Vector3(0.09f, 0.105f, 0.018f), detailMat);
+                CreatePart("Citizen right shirt pocket", PrimitiveType.Cube,
+                    new Vector3(0.105f * width, height * 0.66f, 0.205f * width),
+                    new Vector3(0.09f, 0.105f, 0.018f), detailMat);
+            }
+            if (random.NextDouble() > 0.72)
+            {
+                CreatePart("Citizen belt", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.435f, 0.015f),
+                    new Vector3(0.31f * width, 0.045f, 0.245f * width), Mat(new Color(0.07f, 0.065f, 0.055f)));
+            }
+            if (random.NextDouble() > 0.84)
+            {
+                CreatePart("Citizen backpack", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.57f, -0.19f),
+                    new Vector3(0.29f * width, height * 0.23f, 0.14f), detailMat);
+                CreatePart("Citizen backpack front pocket", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.53f, -0.265f),
+                    new Vector3(0.20f * width, height * 0.09f, 0.025f), shirtMat);
+            }
+            if (random.NextDouble() > 0.68)
+            {
+                Material sole = Mat(new Color(0.025f, 0.028f, 0.032f));
+                CreatePart("Citizen left shoe sole", PrimitiveType.Cube,
+                    new Vector3(-hipWidth * 0.31f, height * 0.012f, 0.065f),
+                    new Vector3(0.16f * width, 0.025f, 0.29f), sole);
+                CreatePart("Citizen right shoe sole", PrimitiveType.Cube,
+                    new Vector3(hipWidth * 0.31f, height * 0.012f, 0.065f),
+                    new Vector3(0.16f * width, 0.025f, 0.29f), sole);
+            }
         }
 
         private void CreateFace(float y, float headWidth, float headHeight, Material skin,
