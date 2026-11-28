@@ -39,6 +39,11 @@ namespace Citygame.World
         private readonly float[] suspensionRest = { -0.18f, -0.18f, -0.18f, -0.18f };
         private float steeringVisual;
         private float steeringVelocity;
+        private DayNightCycle dayNightCycle;
+        private float headlightCheckClock;
+        [SerializeField] private bool automaticHeadlights = true;
+        [SerializeField, Range(0f, 24f)] private float headlightsOnHour = 18.5f;
+        [SerializeField, Range(0f, 24f)] private float headlightsOffHour = 6.5f;
 
         public bool IsOccupied => occupied;
         public bool IsCockpitView => cockpitView;
@@ -121,6 +126,7 @@ namespace Citygame.World
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             followCamera = FindObjectOfType<FollowCamera>();
+            dayNightCycle = FindObjectOfType<DayNightCycle>();
             GameObject cameraTargetObject = new GameObject("Vehicle follow camera target");
             cameraTargetObject.transform.SetParent(transform, false);
             cameraTargetObject.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
@@ -145,6 +151,7 @@ namespace Citygame.World
 
         private void Update()
         {
+            UpdateAutomaticHeadlights();
             if (!occupied || occupant == null) return;
 
             Vector2 keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
@@ -180,6 +187,30 @@ namespace Citygame.World
             if (Input.GetKeyDown(KeyCode.E)) ExitVehicle();
             if (Input.GetKeyDown(KeyCode.C)) ToggleCameraView();
             if (Input.GetKeyDown(KeyCode.L)) ToggleHeadlights();
+        }
+
+        private void UpdateAutomaticHeadlights()
+        {
+            if (!automaticHeadlights || headlights == null || headlights.Length == 0) return;
+            headlightCheckClock -= Time.deltaTime;
+            if (headlightCheckClock > 0f) return;
+            headlightCheckClock = 1f;
+
+            if (dayNightCycle == null) dayNightCycle = FindObjectOfType<DayNightCycle>();
+            if (dayNightCycle == null) return;
+
+            float hour = dayNightCycle.CurrentHour;
+            bool shouldBeOn = headlightsOnHour > headlightsOffHour
+                ? hour >= headlightsOnHour || hour < headlightsOffHour
+                : hour >= headlightsOnHour && hour < headlightsOffHour;
+            if (headlightsOn != shouldBeOn) SetHeadlights(shouldBeOn);
+        }
+
+        public void SetAutomaticHeadlights(bool enabled)
+        {
+            automaticHeadlights = enabled;
+            headlightCheckClock = 0f;
+            if (!enabled) SetHeadlights(false);
         }
 
         private void FixedUpdate()
