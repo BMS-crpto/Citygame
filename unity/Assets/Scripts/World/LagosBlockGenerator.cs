@@ -213,6 +213,15 @@ namespace Citygame.World
                 style == VehicleStyle.Bus ? "BUS" :
                 style == VehicleStyle.Sports ? "SPORTS" :
                 style == VehicleStyle.Taxi ? "TAXI" : "SEDAN");
+            // Prefer repository GLB vehicle models; keep procedural geometry if loading fails.
+            if (style != VehicleStyle.Bus)
+            {
+                CitygameVehicleAssetBinder importedVehicle = car.AddComponent<CitygameVehicleAssetBinder>();
+                importedVehicle.Configure(style == VehicleStyle.Suv ? "vehicle_suv" :
+                    style == VehicleStyle.Sports ? "vehicle_lamborghini" :
+                    style == VehicleStyle.Taxi ? "vehicle_sedan" : "vehicle_bmw");
+            }
+
 
             Material glass = GlassMaterial();
             Material rubber = MaterialFor(new Color(0.035f, 0.04f, 0.045f));
