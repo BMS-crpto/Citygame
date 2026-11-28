@@ -39,6 +39,7 @@ namespace Citygame.World
 
         [SerializeField, Min(0.5f)] private float bodyHeight = 1.75f;
         [SerializeField] private bool animateWalk = true;
+        private bool locomotionActive = true;
 
         private Transform leftArm, rightArm, leftLeg, rightLeg, torso;
         private float animationPhase;
@@ -53,9 +54,22 @@ namespace Citygame.World
             BuildVisual();
         }
 
+        public void SetLocomotion(bool moving)
+        {
+            locomotionActive = moving;
+            if (!moving)
+            {
+                if (leftArm != null) leftArm.localRotation = Quaternion.identity;
+                if (rightArm != null) rightArm.localRotation = Quaternion.identity;
+                if (leftLeg != null) leftLeg.localRotation = Quaternion.identity;
+                if (rightLeg != null) rightLeg.localRotation = Quaternion.identity;
+                if (torso != null) torso.localRotation = Quaternion.identity;
+            }
+        }
+
         private void Update()
         {
-            if (!animateWalk) return;
+            if (!animateWalk || !locomotionActive) return;
             float gait = Mathf.Sin(Time.time * gaitSpeed + animationPhase);
             float swing = gait * 25f;
             if (leftArm != null) leftArm.localRotation = Quaternion.Euler(swing, 0f, 0f);
@@ -145,8 +159,9 @@ namespace Citygame.World
                 new Vector3(hipWidth * 0.31f, height * 0.035f, 0.06f),
                 new Vector3(0.15f * width, 0.075f, 0.27f), shoeMat);
 
-            // Clothing variations: polo collar, shirt placket, tunic and small bag.
-            int clothing = random.Next(0, 4);
+            // Outfit silhouettes: casual tee, collared shirt, traditional tunic,
+            // long jacket and hoodie. Colour is independent of citizen origin.
+            int clothing = random.Next(0, 6);
             if (clothing == 0)
             {
                 CreatePart("Citizen shirt placket", PrimitiveType.Cube,
@@ -158,6 +173,28 @@ namespace Citygame.World
                 CreatePart("Citizen traditional tunic panel", PrimitiveType.Cube,
                     new Vector3(0f, height * 0.55f, 0.17f),
                     new Vector3(0.19f * width, height * 0.20f, 0.018f), shirtMat);
+                CreatePart("Citizen tunic collar", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.755f, 0.19f),
+                    new Vector3(0.13f * width, 0.045f, 0.035f), detailMat);
+            }
+            else if (clothing == 2 || clothing == 3)
+            {
+                CreatePart(clothing == 2 ? "Citizen casual jacket" : "Citizen hoodie layer",
+                    PrimitiveType.Capsule, new Vector3(0f, height * 0.62f, -0.018f),
+                    new Vector3(0.405f * width, height * 0.205f, 0.235f * width), detailMat);
+                if (clothing == 3)
+                    CreatePart("Citizen hoodie hood", PrimitiveType.Sphere,
+                        new Vector3(0f, height * 0.79f, -0.13f),
+                        new Vector3(0.17f, 0.14f, 0.11f), detailMat);
+                CreatePart("Citizen jacket zipper", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.63f, 0.205f * width),
+                    new Vector3(0.012f, height * 0.17f, 0.012f), whiteMat);
+            }
+            else if (clothing == 4)
+            {
+                CreatePart("Citizen sweater band", PrimitiveType.Cube,
+                    new Vector3(0f, height * 0.51f, 0.19f),
+                    new Vector3(0.34f * width, 0.055f, 0.025f), detailMat);
             }
             if (random.NextDouble() > 0.78)
             {
