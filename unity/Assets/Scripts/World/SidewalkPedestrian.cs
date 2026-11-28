@@ -97,7 +97,8 @@ namespace Citygame.World
             }
 
             float pace = personalSpeed * (0.92f + Mathf.Sin(Time.time * 0.7f + phase) * 0.08f);
-            Vector3 nextPosition = transform.position + Vector3.right * direction * pace * Time.deltaTime;
+            Vector3 step = Vector3.right * direction * pace * Time.deltaTime;
+            Vector3 nextPosition = transform.position + step;
             if (nextPosition.x >= maxX)
             {
                 nextPosition.x = maxX;
