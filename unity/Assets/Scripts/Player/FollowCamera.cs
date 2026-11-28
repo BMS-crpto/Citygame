@@ -51,7 +51,10 @@ namespace Citygame.Player
             if (desiredDistance > 0.001f && Physics.SphereCast(focus, collisionRadius, direction.normalized,
                 out RaycastHit hit, desiredDistance, collisionMask, QueryTriggerInteraction.Ignore))
             {
-                desiredPosition = focus + direction.normalized * Mathf.Max(minimumDistance, hit.distance - collisionRadius);
+                // Keep the camera in front of the obstacle. A forced minimum distance
+                // can push it through nearby walls when the player is close to geometry.
+                float safeDistance = Mathf.Max(0.15f, hit.distance - collisionRadius);
+                desiredPosition = focus + direction.normalized * Mathf.Min(desiredDistance, safeDistance);
             }
 
             if (!initialized)
