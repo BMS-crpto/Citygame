@@ -59,3 +59,8 @@ Needs Node 18+. Progress is saved to `saves.json` and `accounts.json` next to th
 
 In `server.js`: `INCOME_MULT` (pay multiplier), `START` (starting cash per path), `DADDY` (Lapo discount).
 The nepo "empire" mission goal is 5x `START.nepo`, so change them together.
+
+
+## Unity phone marketplace
+
+The Unity phone UI now has a catalogue prototype for Tecno, Infinix, itel, Samsung Galaxy, Apple iPhone, Xiaomi/Redmi, OPPO and Vivo devices. Purchases use virtual Naira, check affordability, persist ownership and allow switching to owned models. See `docs/UNITY_PHONE_MARKETPLACE.md` for scope and limitations.
