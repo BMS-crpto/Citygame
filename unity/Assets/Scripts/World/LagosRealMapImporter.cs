@@ -19,12 +19,19 @@ namespace Citygame.World
             catch (Exception e) { Debug.LogError("Lagos map data could not be parsed: " + e.Message); return false; }
             if (doc == null || doc.features == null || doc.features.Length == 0) return false;
 
+            Shader mapShader = ResolveMapShader();
+            if (mapShader == null)
+            {
+                Debug.LogWarning("OSM import could not find a compatible shader. Falling back to the procedural city.");
+                return false;
+            }
+
             Transform root = new GameObject("REAL LAGOS • OPENSTREETMAP DATA").transform;
             root.SetParent(parent, false);
-            Material road = Mat(new Color(.12f,.13f,.14f));
-            Material water = Mat(new Color(.08f,.34f,.48f));
-            Material park = Mat(new Color(.20f,.38f,.20f));
-            Material building = Mat(new Color(.57f,.49f,.39f));
+            Material road = Mat(new Color(.12f,.13f,.14f), mapShader);
+            Material water = Mat(new Color(.08f,.34f,.48f), mapShader);
+            Material park = Mat(new Color(.20f,.38f,.20f), mapShader);
+            Material building = Mat(new Color(.57f,.49f,.39f), mapShader);
             int roads = 0, buildings = 0, waterCount = 0;
             foreach (LagosMapFeature f in doc.features)
             {
@@ -338,11 +345,19 @@ namespace Citygame.World
             return true;
         }
 
-        static Material Mat(Color color)
+        static Shader ResolveMapShader()
         {
-            Shader shader=Shader.Find("Universal Render Pipeline/Lit");
-            if(shader==null)shader=Shader.Find("Standard");
-            Material m=new Material(shader);m.color=color;return m;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            return shader;
+        }
+
+        static Material Mat(Color color, Shader shader)
+        {
+            Material material = new Material(shader);
+            material.color = color;
+            return material;
         }
     }
 }
