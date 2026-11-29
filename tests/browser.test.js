@@ -798,3 +798,12 @@ test('Unity Android workflow uses the GameCI v4 Android target and output inputs
   assert.doesNotMatch(workflow, /^\s*buildTarget:/m);
   assert.doesNotMatch(workflow, /^\s*buildPath:/m);
 });
+
+test('Unity OSM importer resolves a shader fallback before allocating map materials', () => {
+  const importer = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'LagosRealMapImporter.cs'), 'utf8');
+  assert.match(importer, /Shader\.Find\("Universal Render Pipeline\/Lit"\)/);
+  assert.match(importer, /Shader\.Find\("Standard"\)/);
+  assert.match(importer, /Shader\.Find\("Unlit\/Color"\)/);
+  assert.match(importer, /Shader mapShader = ResolveMapShader\(\);[\s\S]*?if \(mapShader == null\)[\s\S]*?return false;/);
+  assert.match(importer, /Material road = Mat\([\s\S]*?mapShader\)/);
+});
