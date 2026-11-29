@@ -1119,6 +1119,9 @@ namespace Citygame.Game
                     if (save.businesses == null) save.businesses = new List<OwnedBusiness>();
                     if (save.posts == null) save.posts = new List<SocialPost>();
                     if (save.purchasedItems == null) save.purchasedItems = new List<string>();
+                    if (save.ownedPhones == null) save.ownedPhones = new List<string>();
+                    if (!save.ownedPhones.Contains("City Basic")) save.ownedPhones.Insert(0, "City Basic");
+                    if (string.IsNullOrEmpty(save.equippedPhone) || !save.ownedPhones.Contains(save.equippedPhone)) save.equippedPhone = "City Basic";
                     for (int i = 0; i < save.posts.Count; i++)
                         if (save.posts[i].replies == null) save.posts[i].replies = new List<string>();
                     if (save.dataVersion < 4)
