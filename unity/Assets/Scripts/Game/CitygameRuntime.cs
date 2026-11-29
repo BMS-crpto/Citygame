@@ -66,6 +66,8 @@ namespace Citygame.Game
             public List<OwnedBusiness> businesses = new List<OwnedBusiness>();
             public List<SocialPost> posts = new List<SocialPost>();
             public List<string> purchasedItems = new List<string>();
+            public List<string> ownedPhones = new List<string>();
+            public string equippedPhone = "City Basic";
         }
 
         private SaveData save = new SaveData();
@@ -466,8 +468,8 @@ namespace Citygame.Game
                 GUI.Label(new Rect(appArea.x + 12f, appArea.y + 8f, appArea.width - 24f, 52f),
                     "Lagos Life\n₦" + save.cash.ToString("N0") + "  •  " + save.businesses.Count + " companies");
                 GUI.color = Color.white;
-                string[] names = { "Business", "Map", "Social", "Wallet", "Jobs", "Activities", "Settings", "Cars", "Profile" };
-                string[] glyphs = { "🏢", "🗺", "💬", "₦", "💼", "🎯", "⚙", "🚗", "👤" };
+                string[] names = { "Business", "Map", "Social", "Wallet", "Jobs", "Activities", "Settings", "Cars", "Profile", "Phones" };
+                string[] glyphs = { "🏢", "🗺", "💬", "₦", "💼", "🎯", "⚙", "🚗", "👤", "📱" };
                 int cols = portrait ? 3 : 3;
                 float gap = 8f, cellW = (appArea.width - gap * (cols - 1)) / cols;
                 float cellH = Mathf.Min(92f, appArea.height * 0.19f);
@@ -566,6 +568,31 @@ namespace Citygame.Game
                 {
                     GUI.Label(new Rect(x, y, w, 48f), "AVAILABLE BALANCE\n₦" + save.cash.ToString("N0")); y += 58f;
                     GUI.Label(new Rect(x, y, w, 42f), "Local prototype wallet. Your balance and company earnings save on this device.");
+                }
+                else if (activePhoneApp == "Phones")
+                {
+                    GUI.Label(new Rect(x, y, w, 44f), "PHONE MARKETPLACE · OWN AND SWITCH DEVICES"); y += 48f;
+                    GUI.Label(new Rect(x, y, w, 44f), "Equipped: " + save.equippedPhone + "\\nOwned: " + (save.ownedPhones != null ? save.ownedPhones.Count : 0)); y += 50f;
+                    string[] models = { "Tecno Spark", "Tecno Camon", "Tecno Phantom", "Infinix Smart", "Infinix Note", "Infinix Zero", "itel A Series", "Samsung Galaxy A", "Samsung Galaxy S", "Apple iPhone SE", "Apple iPhone", "Apple iPhone Pro", "Xiaomi Redmi", "Xiaomi", "OPPO Reno", "Vivo V Series" };
+                    long[] prices = { 45000, 85000, 240000, 40000, 90000, 230000, 30000, 95000, 320000, 180000, 380000, 650000, 70000, 220000, 180000, 210000 };
+                    for (int i = 0; i < models.Length; i++)
+                    {
+                        string model = models[i]; long price = prices[i];
+                        bool owned = save.ownedPhones != null && save.ownedPhones.Contains(model);
+                        GUI.Label(new Rect(x + 4f, y, w * 0.55f, 42f), model + "\\n₦" + price.ToString("N0"));
+                        if (owned)
+                        {
+                            if (GUI.Button(new Rect(x + w * 0.59f, y + 3f, w * 0.4f, 36f), save.equippedPhone == model ? "EQUIPPED" : "EQUIP"))
+                            { save.equippedPhone = model; Save(); notice = "Phone switched to " + model + "."; }
+                        }
+                        else if (GUI.Button(new Rect(x + w * 0.59f, y + 3f, w * 0.4f, 36f), "BUY"))
+                        {
+                            if (save.cash < price) notice = "Not enough cash to buy " + model + ".";
+                            else { save.cash -= price; if (save.ownedPhones == null) save.ownedPhones = new List<string>(); save.ownedPhones.Add(model); save.equippedPhone = model; Save(); notice = model + " purchased and equipped."; }
+                        }
+                        y += 46f;
+                    }
+                    GUI.Label(new Rect(x, y, w, 42f), "Prices are virtual game currency. Brand/model names are catalogue labels; cosmetics can be expanded later.");
                 }
                 else if (activePhoneApp == "Map")
                 {
@@ -982,6 +1009,10 @@ namespace Citygame.Game
             save.hygiene = Mathf.Clamp(save.hygiene + item.hygiene, 0f, 100f);
             save.fun = Mathf.Clamp(save.fun + item.fun, 0f, 100f);
             if (save.purchasedItems == null) save.purchasedItems = new List<string>();
+                    if (save.ownedPhones == null) save.ownedPhones = new List<string>();
+                    if (!save.ownedPhones.Contains("City Basic")) save.ownedPhones.Insert(0, "City Basic");
+                    if (save.ownedPhones == null) save.ownedPhones = new List<string>();
+                    if (!save.ownedPhones.Contains("City Basic")) save.ownedPhones.Insert(0, "City Basic");
             save.purchasedItems.Add(activeBusinessSpot.BusinessName + ": " + item.name);
             if (save.purchasedItems.Count > 50) save.purchasedItems.RemoveAt(0);
             Save();
