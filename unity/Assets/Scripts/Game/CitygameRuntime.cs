@@ -447,12 +447,12 @@ namespace Citygame.Game
             if (!menuOpen) return;
 
             // iPhone-inspired device shell and screen. Apps open inside the phone rather than below it.
-            GUI.color = new Color(0.025f, 0.03f, 0.045f, 0.98f);
+            GUI.color = PhoneFrameColor(save.equippedPhone);
             GUI.Box(new Rect(phoneX, phoneY, phoneWidth, phoneHeight), GUIContent.none);
             GUI.color = Color.white;
             float inset = Mathf.Max(7f, phoneWidth * 0.025f);
             Rect screen = new Rect(phoneX + inset, phoneY + inset, phoneWidth - inset * 2f, phoneHeight - inset * 2f);
-            GUI.color = activePhoneApp == "Home" ? new Color(0.12f, 0.2f, 0.34f) : new Color(0.92f, 0.94f, 0.97f);
+            GUI.color = activePhoneApp == "Home" ? PhoneAccentColor(save.equippedPhone) : PhoneScreenColor(save.equippedPhone);
             GUI.Box(screen, GUIContent.none);
             GUI.color = activePhoneApp == "Home" ? Color.white : new Color(0.08f, 0.1f, 0.14f);
             float topBar = 34f;
@@ -800,6 +800,32 @@ namespace Citygame.Game
             RefreshCityObjects();
         }
 
+        private Color PhoneAccentColor(string model)
+        {
+            if (model == null) model = "City Basic";
+            if (model.StartsWith("Tecno", StringComparison.OrdinalIgnoreCase)) return new Color(0.12f, 0.48f, 0.82f);
+            if (model.StartsWith("Infinix", StringComparison.OrdinalIgnoreCase)) return new Color(0.22f, 0.72f, 0.42f);
+            if (model.StartsWith("itel", StringComparison.OrdinalIgnoreCase)) return new Color(0.16f, 0.68f, 0.76f);
+            if (model.StartsWith("Samsung", StringComparison.OrdinalIgnoreCase)) return new Color(0.20f, 0.38f, 0.72f);
+            if (model.StartsWith("Apple", StringComparison.OrdinalIgnoreCase)) return new Color(0.38f, 0.40f, 0.48f);
+            if (model.StartsWith("Xiaomi", StringComparison.OrdinalIgnoreCase)) return new Color(0.88f, 0.38f, 0.14f);
+            if (model.StartsWith("OPPO", StringComparison.OrdinalIgnoreCase)) return new Color(0.12f, 0.62f, 0.48f);
+            if (model.StartsWith("Vivo", StringComparison.OrdinalIgnoreCase)) return new Color(0.38f, 0.26f, 0.72f);
+            return new Color(0.12f, 0.2f, 0.34f);
+        }
+
+        private Color PhoneScreenColor(string model)
+        {
+            Color accent = PhoneAccentColor(model);
+            return Color.Lerp(new Color(0.92f, 0.94f, 0.97f), accent, 0.06f);
+        }
+
+        private Color PhoneFrameColor(string model)
+        {
+            Color accent = PhoneAccentColor(model);
+            return Color.Lerp(new Color(0.025f, 0.03f, 0.045f, 0.98f), accent, 0.12f);
+        }
+
         private RideableCar GetNearestStationVehicle()
         {
             Vector3 playerPosition = motor != null ? motor.transform.position : transform.position;
@@ -1009,10 +1035,6 @@ namespace Citygame.Game
             save.hygiene = Mathf.Clamp(save.hygiene + item.hygiene, 0f, 100f);
             save.fun = Mathf.Clamp(save.fun + item.fun, 0f, 100f);
             if (save.purchasedItems == null) save.purchasedItems = new List<string>();
-                    if (save.ownedPhones == null) save.ownedPhones = new List<string>();
-                    if (!save.ownedPhones.Contains("City Basic")) save.ownedPhones.Insert(0, "City Basic");
-                    if (save.ownedPhones == null) save.ownedPhones = new List<string>();
-                    if (!save.ownedPhones.Contains("City Basic")) save.ownedPhones.Insert(0, "City Basic");
             save.purchasedItems.Add(activeBusinessSpot.BusinessName + ": " + item.name);
             if (save.purchasedItems.Count > 50) save.purchasedItems.RemoveAt(0);
             Save();
