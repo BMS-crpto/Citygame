@@ -21,3 +21,12 @@ The Unity phone screen includes a **Phones** catalogue with virtual Naira prices
 
 ## Limitations
 This is a catalogue/ownership prototype using model names and virtual prices. It does not yet create brand-specific device meshes, skins, animations, or storage/performance tiers, and this local-save prototype is not yet authoritative multiplayer inventory.
+
+## Visual theme update
+- The phone shell and home screen now use a restrained accent theme based on the equipped catalogue brand.
+- Save loading normalizes missing phone inventory and invalid equipped-device values to City Basic.
+- Purchase-item code no longer contains duplicated phone-inventory initialization.
+
+## Verification status
+- Source updates committed to the marketplace branch.
+- Unity Editor compilation and device tests have not been run; Unity license activation remains an external build prerequisite.
