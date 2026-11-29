@@ -30,3 +30,10 @@ This is a catalogue/ownership prototype using model names and virtual prices. It
 ## Verification status
 - Source updates committed to the marketplace branch.
 - Unity Editor compilation and device tests have not been run; Unity license activation remains an external build prerequisite.
+
+
+## Phone UI theme pass
+
+- The equipped model is now displayed in the phone home-screen header.
+- The Unity phone frame and home wallpaper use model-family color accents (original Citygame colors, not copied manufacturer UI).
+- This remains a visual prototype: distinct 3D device meshes, brand logos, animations, and on-device Unity validation are not included.
