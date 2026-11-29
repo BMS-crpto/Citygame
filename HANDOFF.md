@@ -38,3 +38,9 @@ https://github.com/BMS-crpto/Citygame/pull/1
 - Several .glb files in public/models are not referenced by the client (beach, bikerack, highway, stage, stalls, rifle, soldier,
   businessman, tshirt, phone, dumpster, dominus, bmw_m4...). bmw_m4_competition_m_package.glb alone is 22 MB. Remove if unused.
 - Client loads Three.js r128 and Google Fonts from CDNs.
+
+
+## Unity phone brand marketplace (2026-11-29)
+- Unity phone app home now includes a Phones catalogue for Tecno, Infinix, itel, Samsung, Apple, Xiaomi/Redmi, OPPO and Vivo.
+- Virtual Naira prices, wallet checks, purchase recording, equipping owned models and local-save fields are implemented in `CitygameRuntime.cs`.
+- Catalogue is a prototype: model-specific skins/meshes, real multiplayer persistence and Unity build/device verification remain pending.
