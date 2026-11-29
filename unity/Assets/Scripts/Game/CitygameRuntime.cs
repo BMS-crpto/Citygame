@@ -572,14 +572,14 @@ namespace Citygame.Game
                 else if (activePhoneApp == "Phones")
                 {
                     GUI.Label(new Rect(x, y, w, 44f), "PHONE MARKETPLACE · OWN AND SWITCH DEVICES"); y += 48f;
-                    GUI.Label(new Rect(x, y, w, 44f), "Equipped: " + save.equippedPhone + "\\nOwned: " + (save.ownedPhones != null ? save.ownedPhones.Count : 0)); y += 50f;
+                    GUI.Label(new Rect(x, y, w, 44f), "Equipped: " + save.equippedPhone + "\nOwned: " + (save.ownedPhones != null ? save.ownedPhones.Count : 0)); y += 50f;
                     string[] models = { "Tecno Spark", "Tecno Camon", "Tecno Phantom", "Infinix Smart", "Infinix Note", "Infinix Zero", "itel A Series", "Samsung Galaxy A", "Samsung Galaxy S", "Apple iPhone SE", "Apple iPhone", "Apple iPhone Pro", "Xiaomi Redmi", "Xiaomi", "OPPO Reno", "Vivo V Series" };
                     long[] prices = { 45000, 85000, 240000, 40000, 90000, 230000, 30000, 95000, 320000, 180000, 380000, 650000, 70000, 220000, 180000, 210000 };
                     for (int i = 0; i < models.Length; i++)
                     {
                         string model = models[i]; long price = prices[i];
                         bool owned = save.ownedPhones != null && save.ownedPhones.Contains(model);
-                        GUI.Label(new Rect(x + 4f, y, w * 0.55f, 42f), model + "\\n₦" + price.ToString("N0"));
+                        GUI.Label(new Rect(x + 4f, y, w * 0.55f, 42f), model + "\n₦" + price.ToString("N0"));
                         if (owned)
                         {
                             if (GUI.Button(new Rect(x + w * 0.59f, y + 3f, w * 0.4f, 36f), save.equippedPhone == model ? "EQUIPPED" : "EQUIP"))
