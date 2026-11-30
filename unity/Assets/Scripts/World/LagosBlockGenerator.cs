@@ -644,6 +644,7 @@ namespace Citygame.World
 
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
             if (shader == null) return null;
 
             Material material = new Material(shader);
