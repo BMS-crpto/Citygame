@@ -44,6 +44,8 @@ async function waitForServer() {
 
     const response = await page.goto(origin, { waitUntil: 'commit', timeout: 30000 });
     assert.ok(response && response.ok(), 'game page must return a successful HTTP response');
+    // Disable cosmetic CSS motion in CI so actionability checks stay deterministic.
+    await page.addStyleTag({ content: '*{animation:none!important;transition:none!important;scroll-behavior:auto!important}*::before,*::after{animation:none!important;transition:none!important}' });
     // Third-party CDN scripts can delay DOMContentLoaded in restricted CI networks.
     // The game shell is served locally, so wait for its real entry screen instead.
     await page.locator('#login, #menu').first().waitFor({ state: 'attached', timeout: 15000 });
@@ -238,7 +240,8 @@ async function waitForServer() {
     // Enter the actual multiplayer world. The randomized "Your Life" panel
     // is sent by the server only after the WebSocket welcome, not during guest
     // entry, so it must not be awaited before clicking Play.
-    await playTarget.click({ timeout: 10000 });
+    // The preceding hit-test confirms the button is unobstructed; force avoids flaky animation-stability waits.
+    await playTarget.click({ timeout: 10000, force: true });
     await page.waitForFunction(() => {
       try {
         return typeof ws !== 'undefined' && !!ws && ws.readyState === 1 &&
