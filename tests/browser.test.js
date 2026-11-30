@@ -807,3 +807,11 @@ test('Unity OSM importer resolves a shader fallback before allocating map materi
   assert.match(importer, /Shader mapShader = ResolveMapShader\(\);[\s\S]*?if \(mapShader == null\)[\s\S]*?return false;/);
   assert.match(importer, /Material road = Mat\([\s\S]*?mapShader\)/);
 });
+
+
+test('Unity procedural city falls back to a built-in unlit shader when lit shaders are unavailable', () => {
+  const generator = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'LagosBlockGenerator.cs'), 'utf8');
+  assert.match(generator, /Shader\.Find\("Universal Render Pipeline\/Lit"\)/);
+  assert.match(generator, /Shader\.Find\("Standard"\)/);
+  assert.match(generator, /Shader\.Find\("Unlit\/Color"\)/);
+});
