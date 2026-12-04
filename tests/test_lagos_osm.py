@@ -53,6 +53,49 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual(converted[0]["kind"], "water")
 
 
+    def test_multipolygon_building_preserves_disjoint_outer_parts(self):
+        feature = {
+            "properties": {"building": "yes", "name": "Estate"},
+            "geometry": {"type": "MultiPolygon", "coordinates": [
+                [[[3.3, 6.5], [3.31, 6.5], [3.31, 6.51], [3.3, 6.5]]],
+                [[[3.32, 6.5], [3.33, 6.5], [3.33, 6.51], [3.32, 6.5]]]
+            ]}
+        }
+        converted = feature_to_map_features(feature)
+        self.assertEqual(len(converted), 2)
+        self.assertTrue(all(item["kind"] == "building" for item in converted))
+
+    def test_multipolygon_water_and_park_parts_are_preserved(self):
+        coordinates = [
+            [[[3.3, 6.5], [3.31, 6.5], [3.31, 6.51], [3.3, 6.5]]],
+            [[[3.32, 6.5], [3.33, 6.5], [3.33, 6.51], [3.32, 6.5]]]
+        ]
+        water = feature_to_map_features({
+            "properties": {"natural": "water"},
+            "geometry": {"type": "MultiPolygon", "coordinates": coordinates}
+        })
+        park = feature_to_map_features({
+            "properties": {"leisure": "park"},
+            "geometry": {"type": "MultiPolygon", "coordinates": coordinates}
+        })
+        self.assertEqual([item["kind"] for item in water], ["water", "water"])
+        self.assertEqual([item["kind"] for item in park], ["park", "park"])
+
+    def test_multipolygon_parts_with_inner_rings_are_skipped(self):
+        feature = {
+            "properties": {"building": "yes"},
+            "geometry": {"type": "MultiPolygon", "coordinates": [
+                [
+                    [[3.3, 6.5], [3.31, 6.5], [3.31, 6.51], [3.3, 6.5]],
+                    [[3.302, 6.502], [3.304, 6.502], [3.304, 6.504], [3.302, 6.502]]
+                ],
+                [[[3.32, 6.5], [3.33, 6.5], [3.33, 6.51], [3.32, 6.5]]]
+            ]}
+        }
+        converted = feature_to_map_features(feature)
+        self.assertEqual(len(converted), 1)
+        self.assertEqual(converted[0]["kind"], "building")
+
     def test_height_tag_in_metres(self):
         self.assertEqual(feature_to_map_features({
             "properties": {"building": "yes", "height": "12.5 m"},
