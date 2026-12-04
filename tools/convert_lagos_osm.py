@@ -59,6 +59,16 @@ def feature_to_map_features(feature):
     else:
         lines = []
 
+    # GeoJSON MultiPolygon stores each polygon as a list of rings. Preserve
+    # only single-ring parts: the Unity mesh format has no hole representation,
+    # so skipping parts with inner rings is safer than filling courtyards/lakes.
+    polygon_rings = []
+    if typ == "Polygon" and coords:
+        polygon_rings = [coords[0]] if len(coords) == 1 else []
+    elif typ == "MultiPolygon":
+        polygon_rings = [part[0] for part in coords
+                         if part and len(part) == 1 and len(part[0]) >= 4]
+
     highway = tags.get("highway")
     if highway:
         return [{"kind": "road", "name": name, "roadClass": str(highway),
@@ -69,31 +79,31 @@ def feature_to_map_features(feature):
     # Closed waterways are exported by the downloader as Polygon features.
     # Handle them before the line-only waterway branch so they are not lost.
     if tags.get("waterway") or tags.get("natural") == "coastline":
-        if typ == "Polygon" and coords and len(coords[0]) >= 4:
+        if polygon_rings:
             return [{"kind": "water", "name": name, "roadClass": "",
                      "width": 0, "height": 0,
-                     "points": [local_point(p) for p in coords[0][:-1]]}]
+                     "points": [local_point(p) for p in ring[:-1]]}
+                    for ring in polygon_rings if len(ring) >= 4]
         return [{"kind": "waterline", "name": name, "roadClass": "",
                  "width": 8, "height": 0,
                  "points": [local_point(p) for p in line]}
                 for line in lines if len(line) >= 2]
 
     building = tags.get("building")
-    if building and typ == "Polygon" and coords:
-        ring = coords[0]
-        if len(ring) >= 4:
-            return [{"kind": "building", "name": name, "roadClass": "",
-                     "width": 0, "height": height_for(tags),
-                     "points": [local_point(p) for p in ring[:-1]]}]
-    if typ == "Polygon" and coords:
-        ring = coords[0]
+    if building and polygon_rings:
+        return [{"kind": "building", "name": name, "roadClass": "",
+                 "width": 0, "height": height_for(tags),
+                 "points": [local_point(p) for p in ring[:-1]]}
+                for ring in polygon_rings if len(ring) >= 4]
+    if polygon_rings:
         kind = "water" if tags.get("natural") == "water" else (
             "park" if tags.get("leisure") == "park" or
             tags.get("landuse") in ("grass", "recreation_ground") else "")
-        if kind and len(ring) >= 4:
+        if kind:
             return [{"kind": kind, "name": name, "roadClass": "",
                      "width": 0, "height": 0,
-                     "points": [local_point(p) for p in ring[:-1]]}]
+                     "points": [local_point(p) for p in ring[:-1]]}
+                    for ring in polygon_rings if len(ring) >= 4]
     return []
 
 
