@@ -64,7 +64,9 @@ def feature_to_map_features(feature):
     # so skipping parts with inner rings is safer than filling courtyards/lakes.
     polygon_rings = []
     if typ == "Polygon" and coords:
-        polygon_rings = [coords[0]] if len(coords) == 1 else []
+        # Preserve existing Polygon behavior: import its outer ring.
+        # Full hole subtraction is not represented by the current Unity mesh schema.
+        polygon_rings = [coords[0]] if coords[0] and len(coords[0]) >= 4 else []
     elif typ == "MultiPolygon":
         polygon_rings = [part[0] for part in coords
                          if part and len(part) == 1 and len(part[0]) >= 4]
