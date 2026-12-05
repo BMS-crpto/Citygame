@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const https = require('https');
+const WORLD = require('./lib/world-registry');
 const BUILD = require('./public/buildings.js');   // every building you can walk into (shared with the browser)
 const BLD = BUILD.list();
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
@@ -259,6 +260,10 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST' && (route === '/api/register' || route === '/api/login')) return authApi(req, res);
   if (route === '/api/account' || route === '/api/account/profile') return accountApi(req, res);
   if (req.method === 'GET' && route === '/api/health') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ok: true, storage: UP_ON ? (dbWritesOk ? 'upstash (accounts are permanent)' : 'upstash unreachable - using temporary files') : 'temporary file (accounts are WIPED when Render restarts or redeploys)', accounts: Object.keys(accounts).length - 1, lastError: dbLastError })); }
+  if (req.method === 'GET' && route === '/api/world/regions') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(JSON.stringify(WORLD.getWorldManifest()));
+  }
   if (req.method === 'GET' && route === '/api/world-status') {
     const activeRooms = Object.values(rooms || {});
     const onlinePlayers = activeRooms.reduce((n, room) => n + Object.keys(room.players || {}).length, 0);
