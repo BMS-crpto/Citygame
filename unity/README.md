@@ -69,3 +69,20 @@ Then reopen Unity and choose **Citygame > Create Foundation Scene**. The convert
 OpenStreetMap data is licensed under the Open Data Commons Open Database License (ODbL). Preserve the attribution **© OpenStreetMap contributors** in the game credits and comply with ODbL obligations when distributing a database derived from the extract. Public Overpass instances are shared infrastructure: keep extracts focused, cache downloaded data, and do not run repeated bulk queries. For larger production-scale coverage, use a regional extract or a dedicated data provider.
 
 **Current limitation:** the extract is not committed to the repository yet. The downloader and converter are now included, but Unity will continue to use the greybox fallback until `LagosMapData.json` has been generated and placed in `Assets/Resources`. OSM geometry is a geographic foundation, not photorealistic 3D art; detailed facades, interiors, traffic and landmark models remain separate production work.
+
+## Global world-region foundation
+
+`WorldRegionCatalog` is the first code-level registry for a multi-country world. It defines stable region IDs, country/city metadata, climate profiles, scene addresses, optional asset-pack IDs and availability. Lagos is the only enabled destination. New York, Toronto, Sydney and an Alpine snow resort are catalogued as future destinations but remain unavailable until their scenes and content packs actually exist.
+
+Before enabling a destination, run `WorldRegionCatalog.Validate()` and confirm its scene and asset pack are present. Region IDs are persistent identifiers; do not rename them after player saves begin referencing them. The catalog is a registry foundation, not yet a streaming loader, travel UI or a claim that international maps have been built.
+
+## Winter sports animation foundation
+
+`WinterSportsAnimationDriver` exposes an Animator contract for a future skiing rig:
+- `Skiing` (bool): enter/exit skiing locomotion
+- `SkiSpeed` (float 0–1): normalized downhill speed
+- `SkiTurn` (float -1–1): left/right carve input
+- `SkiAirborne` (bool): jump airtime
+- `SkiLanding` (trigger): landing transition
+
+A future ski movement controller must call `SetSkiing`, `SetSkiMotion` and `NotifyLanding`. Animation clips, a ski character rig, ski equipment models, slope collision/physics, lift transport, snow rendering and mobile controls are not included yet. This component is an animation bridge only; skiing is not yet playable.
