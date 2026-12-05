@@ -149,3 +149,50 @@ A feature is not complete merely because code exists. Track each item as one of:
 - **Released:** deployed or distributed to players.
 
 Never describe a designed or implemented feature as fully playable without build and gameplay evidence.
+
+
+## Good Guys vs Bad Guys — Underworld and justice roleplay
+
+The city may support lawful and unlawful player careers as parallel roleplay paths. This is fictional, stylised gameplay; it must not teach real-world crime, security bypass, or operational heist methods.
+
+### Player paths
+- **Civilian life:** jobs, education-style activities, businesses, family-style social groups, events, and community projects.
+- **Underworld crew:** fictional crew identity, reputation, safe social hangouts, non-violent territory/status challenges, and abstract story missions.
+- **Public safety:** police roleplay, dispatch, investigations, witness interviews, traffic assistance, and safe escort/rescue missions.
+- **Justice and media:** reporters, lawyers as a future roleplay concept, community advocates, and content creators who respond to public events.
+
+Players should be able to change direction over time. Do not permanently label a player as good or bad.
+
+### Starting broke should create choices, not a trap
+A low-balance player can access legitimate starter jobs and community support, or choose to pursue an underworld storyline. The criminal route must not be the only efficient way to earn money. Avoid pay-to-win pressure, forced debt loops, or systems that punish new players for starting with little cash.
+
+### Fictional bank-heist story missions
+Bank heists can exist as cinematic, clearly fictional, team-based mission scenarios. Keep the mechanics abstract and game-like:
+- A mission lobby presents the story, team roles, difficulty, fictional reward range, and consequences.
+- Players opt in and are matched into a private mission instance.
+- Objectives use invented puzzle tokens, timed capture zones, fictional keycards, and simple interaction prompts. Do not model real bank layouts, real security procedures, alarm bypasses, or real-world evasion tactics.
+- Resolve the mission through a small number of clear gameplay phases and an abstract success/failure score.
+- On completion, award or withhold fictional rewards through server-side rules. Never expose operational details in public chat or tutorials.
+- Offer non-criminal alternatives with comparable progression value, such as delivery contracts, business logistics, event production, and rescue challenges.
+
+### Consequences and counterplay
+- A fictional wanted/reputation meter can rise from witnessed in-game rule violations.
+- Public safety players receive server-generated dispatch objectives, not unrestricted permission to harass other players.
+- Arrest/escort outcomes should be short, non-graphic, and include a fair release/recovery path.
+- Mission cooldowns, reward caps, safe zones, reporting, and anti-griefing rules protect ordinary roleplay.
+- No player should lose purchased homes, permanent inventory, or account access from one mission outcome.
+- Players can choose peaceful alternatives, surrender/exit the scenario, or decline criminal missions.
+
+### Multiplayer integrity
+- Mission eligibility, team membership, mission phase, rewards, cooldowns, and wanted-state changes are server-authoritative.
+- Each mission instance is isolated from the public city simulation and other crews.
+- Clients receive only the objective and presentation state needed for their current mission.
+- Test duplicate completion, reward replay, leaving/rejoining, team changes, room isolation, cooldown enforcement, and safe-zone restrictions.
+
+### Acceptance criteria for the first underworld slice
+1. A player can discover an optional crew storyline without being forced into it.
+2. A private mission lobby explains fictional roles, rules, and consequences.
+3. One abstract, non-operational heist scenario can be completed or failed as a team.
+4. A non-criminal activity offers a comparable progression route.
+5. Public safety roleplay has clear limits and anti-griefing protections.
+6. Server tests prove rewards cannot be duplicated and mission state cannot leak across rooms.
