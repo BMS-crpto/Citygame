@@ -41,9 +41,9 @@ namespace Citygame.Player
         private void Update()
         {
             if (animator == null) return;
-            smoothedSpeed = Mathf.Lerp(smoothedSpeed, skiing ? smoothedSpeed : 0f, Time.deltaTime * smoothing);
             if (!skiing)
             {
+                smoothedSpeed = Mathf.Lerp(smoothedSpeed, 0f, Time.deltaTime * smoothing);
                 animator.SetBool(skiingHash, false);
                 animator.SetFloat(speedHash, smoothedSpeed);
                 animator.SetFloat(turnHash, 0f);
