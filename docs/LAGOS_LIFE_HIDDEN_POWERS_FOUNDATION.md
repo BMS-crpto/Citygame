@@ -196,3 +196,54 @@ Bank heists can exist as cinematic, clearly fictional, team-based mission scenar
 4. A non-criminal activity offers a comparable progression route.
 5. Public safety roleplay has clear limits and anti-griefing protections.
 6. Server tests prove rewards cannot be duplicated and mission state cannot leak across rooms.
+
+
+## Global world direction — expandable multi-country life simulation
+
+Citygame's long-term product direction is a persistent, multi-country social life simulation. Lagos is the first flagship region, not the permanent boundary of the game. The world architecture must support future regions such as the USA, Canada, and Australia, with additional countries added over time.
+
+### Product principles
+- Build one shared game identity and progression system across all regions: account, character, wallet, inventory, owned businesses, social graph, achievements, and player-created stories.
+- Treat each country and city as a separately versioned region pack with its own map data, architecture, road network, landmarks, ambient audio, vehicles, NPC routines, weather profile, and local activities.
+- Keep the world geographically and culturally distinct. Do not simply reskin one generic city and call it another country.
+- International travel is a gameplay feature, but must be introduced only after region loading, persistence, and network handoff are reliable.
+- Keep ordinary life equally viable in every region; no country or role should be required to access core progression.
+
+### Region architecture
+Represent regions with stable IDs and metadata rather than hard-coding country logic into gameplay systems. A region manifest should eventually describe:
+- Stable region and country IDs, display names, supported game version, and content-pack version.
+- Spawn hubs, playable boundaries, map chunk references, points of interest, and travel connections.
+- Asset bundles, texture/audio budgets, minimum device tier, and streaming priorities.
+- Local activity definitions and presentation settings, without duplicating shared job, inventory, business, or social logic.
+
+Use a region registry and a data-driven content manifest. Shared systems consume stable IDs and interfaces; region-specific content supplies configuration and assets. Avoid loading every country's assets at startup.
+
+### Streaming and mobile performance
+- Stream map chunks around the player and unload distant nonessential content.
+- Use level-of-detail, occlusion, texture compression, pooled NPC/vehicle entities, and distance-based simulation rates.
+- Set explicit per-region memory, download-size, draw-call, and network budgets before adding large amounts of content.
+- Support optional region downloads and version checks so players do not need every country installed at once.
+- Provide a low-memory mode and graceful fallback for supported Android devices.
+- Keep server simulation and persistence independent from client rendering so a region can be improved without resetting player accounts.
+
+### Travel and persistence
+- A player's account and character identity persist across regions.
+- Travel should be a controlled server-side transition between region instances, with safe save/checkpoint, destination validation, and reconnect handling.
+- Do not promise seamless global streaming until the backend can reliably coordinate region servers, sessions, and persistence.
+- Region-specific currency or rules, if ever introduced, must be explicit and must not silently fragment the player's core wallet or inventory.
+
+### Expansion sequence
+1. Establish region IDs, manifests, versioning, and shared player persistence while Lagos remains the only production region.
+2. Make Lagos a polished, bounded vertical slice and prove chunk streaming and mobile performance.
+3. Build a small second-region prototype to validate that the architecture is genuinely reusable before producing a huge map.
+4. Expand to additional USA, Canada, and Australia regions only when the region pipeline, server capacity, asset budgets, and QA process are proven.
+5. Add international travel and cross-region social activities after region handoff and persistence tests pass.
+
+### Acceptance criteria
+- A new region can be registered through data/configuration and content assets without rewriting shared player, economy, social, or mission systems.
+- Players retain the same character identity and validated progression when changing regions.
+- The client loads only the active region and nearby streamed chunks, with documented memory and download budgets.
+- Region version mismatch, failed download, disconnect during travel, and invalid destination tests have safe recovery behaviour.
+- The second-region prototype demonstrates meaningful architectural reuse before large-scale map production begins.
+
+The ambition is a broad global world, but the production strategy is deliberately incremental: make one region excellent, prove the region pipeline, then expand. This avoids four huge, unfinished maps and protects mobile performance and gameplay quality.
