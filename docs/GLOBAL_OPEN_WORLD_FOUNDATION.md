@@ -19,6 +19,20 @@ The initial registry is data-only and deliberately distinguishes map availabilit
 
 A registered destination is not proof of a completed map. Each region pack must eventually declare its spawn points, streaming cells, navigation data, traffic rules, climate, local activity catalogue, asset manifest and minimum device profile.
 
+
+## World-cell addressing contract (Stage 1)
+
+`lib/world-streaming.js` establishes deterministic world-cell coordinates for large-region streaming:
+
+- World plane uses metres, with X and Z as horizontal axes.
+- Default cell size is 256 metres.
+- Cell coordinates use floor division, including for negative world positions.
+- The default neighborhood is a 5 × 5 grid (25 cells), ordered nearest-first.
+- The neighborhood radius is bounded to prevent unbounded cell requests.
+- Cell bounds and IDs are deterministic and covered by unit tests.
+
+`GET /api/world/streaming` publishes these defaults to clients. This is the addressing/configuration contract only: asset downloads, asynchronous cell activation, LOD, collision readiness, NPC simulation budgets and memory-pressure eviction are subsequent implementation work. The 25-cell default is a design ceiling for the initial mobile profile, not a measured performance guarantee.
+
 ## Player-attraction pillars
 
 - A strong first five minutes: character identity, a memorable arrival, an easy first job, a social discovery and a visible progression goal.
