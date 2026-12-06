@@ -25,6 +25,22 @@ test('world map importer handles road, building, water, waterline and park geome
   assert.match(source, /TriangulatePolygon/);
 });
 
+test('DEM terrain and per-vertex road elevations are supported', () => {
+  assert.match(source, /WorldMapTerrainData/);
+  assert.match(source, /TerrainData/);
+  assert.match(source, /SetHeights/);
+  assert.match(source, /TryBuildTerrain\(root, doc\.terrain\)/);
+  assert.match(source, /float\[\] elevations/);
+  assert.match(source, /float roadY = elevation \+ \.035f/);
+});
+
+test('Unity foundation scene uses the generic map-pack importer', () => {
+  const setupPath = path.join(__dirname, '..', 'unity', 'Assets', 'Editor', 'CitygameProjectSetup.cs');
+  const setup = fs.readFileSync(setupPath, 'utf8');
+  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, "LagosMapData"\)/);
+  assert.match(setup, /GetComponentInChildren<Terrain>/);
+});
+
 test('existing Lagos map entry point remains backward compatible', () => {
   assert.match(source, /class LagosRealMapImporter/);
   assert.match(source, /TryBuild\(parent, "LagosMapData"\)/);
