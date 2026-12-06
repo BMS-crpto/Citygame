@@ -31,7 +31,10 @@ test('DEM terrain and per-vertex road elevations are supported', () => {
   assert.match(source, /SetHeights/);
   assert.match(source, /TryBuildTerrain\(root, doc\.terrain\)/);
   assert.match(source, /float\[\] elevations/);
-  assert.match(source, /float roadY = elevation \+ \.035f/);
+  assert.match(source, /float roadY = \(f\.elevations != null/);
+  assert.match(source, /TerrainHeightAt\(root, terrain,/);
+  assert.match(source, /static float TerrainHeightAt\(Transform root, Terrain terrain/);
+  assert.doesNotMatch(source, /LagosMapFeature/);
 });
 
 test('Unity foundation scene uses the generic map-pack importer', () => {
