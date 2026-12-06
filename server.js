@@ -7,6 +7,7 @@ const BUILD = require('./public/buildings.js');   // every building you can walk
 const BLD = BUILD.list();
 const WORLD_REGIONS = require('./lib/world-regions');
 const WORLD_COUNTRIES = require('./lib/world-countries');
+const WORLD_STREAMING = require('./lib/world-streaming');
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 function verifyGoogle(token, cb) {
   if (!GOOGLE_CLIENT_ID) return cb(null);
@@ -272,6 +273,18 @@ const server = http.createServer((req, res) => {
       countryCount: WORLD_COUNTRIES.COUNTRY_COUNT,
       coverageStandard: '193 UN member states plus the Holy See and the State of Palestine',
       countries
+    }));
+  }
+  if (req.method === 'GET' && route === '/api/world/streaming') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(JSON.stringify({
+      ok: true,
+      coordinateSystem: 'right-handed world plane; X east/west, Z north/south; metres',
+      cellSizeMeters: WORLD_STREAMING.CELL_SIZE_METERS,
+      defaultStreamRadius: WORLD_STREAMING.DEFAULT_STREAM_RADIUS,
+      maxStreamRadius: WORLD_STREAMING.MAX_STREAM_RADIUS,
+      defaultMaxActiveCells: WORLD_STREAMING.MAX_ACTIVE_CELLS,
+      cellAddressing: 'floor(worldCoordinate / cellSizeMeters)'
     }));
   }
   if (req.method === 'GET' && route === '/api/world/regions') {
