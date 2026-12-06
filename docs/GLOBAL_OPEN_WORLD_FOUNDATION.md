@@ -1,0 +1,70 @@
+# Citygame — Global Open-World Experience Foundation
+
+## Product direction
+
+Citygame is a persistent-feeling, multiplayer, third-person life simulation with an expandable international world. It takes broad inspiration from the freedom, density, activity variety and cinematic presentation of major open-world games, while using original maps, characters, names, missions, interfaces and assets.
+
+The first playable destination remains Lagos, Nigeria. The world architecture must allow later country and city packs to be added without changing player identity, economy contracts or core gameplay systems.
+
+## Region registry
+
+The initial registry is data-only and deliberately distinguishes map availability from destination planning:
+
+| Region ID | Destination | Initial status |
+|---|---|---|
+| ng-lagos | Lagos, Nigeria | Existing prototype destination |
+| us-coastline | Fictional Coastline City, USA | Planned |
+| ca-northstar | Fictional Northstar, Canada | Planned |
+| au-suncoast | Fictional Suncoast, Australia | Planned |
+
+A registered destination is not proof of a completed map. Each region pack must eventually declare its spawn points, streaming cells, navigation data, traffic rules, climate, local activity catalogue, asset manifest and minimum device profile.
+
+## Player-attraction pillars
+
+- A strong first five minutes: character identity, a memorable arrival, an easy first job, a social discovery and a visible progression goal.
+- Ordinary life is a full game path: work, homes, vehicles, fashion, friendships, businesses, events and social reputation.
+- Optional roleplay paths: public service, business, media, community leadership and fictional underworld stories. No path should be mandatory to earn a good living.
+- Shared progression: one account identity and player profile across regions, with server-authoritative currency, inventory, unlocks and travel.
+- World activities: football, basketball, swimming, surfing, skateboarding, skiing, snowboarding, ice skating, festivals, nightlife, delivery work and vehicle meets.
+- Living city presentation: day/night cycle, weather, traffic, pedestrians, ambient audio, local events and believable storefronts.
+- Multiplayer-first social design: parties, crews, homes, business teams, events, emotes, safe social spaces and moderation tools.
+- Optional secret superpowers: rare, discoverable and balanced; players without powers retain complete progression and meaningful roles.
+
+## Animation direction
+
+Animation is a first-class system, not a handful of movement clips. Build animation sets around locomotion, traversal, social interaction, lifestyle, sports and vehicles. The initial catalogue in `lib/world-regions.js` is a planning contract only; it does not mean animation clips or rigs have been imported.
+
+Prioritise a consistent humanoid rig, retargetable clips, mobile-friendly blend trees/state machines, root-motion policy, foot placement, interaction alignment and graceful fallbacks. Region-specific sports should only appear where the activity and environment make sense. Canada is the first planned home for skiing, snowboarding and ice skating; Australia is a natural home for surfing and skateboarding.
+
+## Technical architecture
+
+1. **World registry:** stable region IDs, country metadata, status, map-pack key and spawn metadata.
+2. **Region streaming:** load nearby world cells and unload distant cells; never load an entire country on a mobile device.
+3. **Shared player services:** identity, progression, economy, inventory, social graph and achievements are independent of a region.
+4. **Region services:** local spawn, climate, traffic, pedestrian density, activities, shops, audio and map assets.
+5. **Server authority:** validate travel, rewards, inventory and multiplayer state on the server; clients only request actions.
+6. **Asset delivery:** versioned, compressed, platform-specific packs with optional downloads and clear storage controls.
+7. **Cross-region travel:** explicit travel transitions; preserve player state and handle reconnects safely.
+
+## Mobile quality bar
+
+- Scalable quality tiers for low, medium and high devices.
+- Streaming and level-of-detail for buildings, vehicles, pedestrians and vegetation.
+- Texture and audio budgets per region; avoid downloading future maps until selected.
+- Animation LOD and reduced crowd simulation at distance.
+- Graceful fallback when a device cannot sustain target frame rate.
+- No assumption that a large PC/console world can be loaded directly on a low-memory Android phone.
+
+## Delivery sequence
+
+1. Stabilise the current Lagos prototype and player identity.
+2. Add and test the region registry and region lifecycle contract.
+3. Build one complete Lagos gameplay vertical slice with consistent character animation, activities, vehicles and social play.
+4. Add streaming cells and mobile asset budgets.
+5. Prototype a small winter activity zone to validate skiing/snowboarding animation and physics requirements.
+6. Add one new country pack at a time, starting with the strongest art/technical readiness.
+7. Expand multiplayer travel, events and cross-region economy only after region lifecycle tests pass.
+
+## Honest implementation status
+
+The region registry and animation catalogue are metadata contracts only. The USA, Canada and Australia maps are planned, not playable. Skiing, snowboarding and other listed animations are planned animation identifiers, not imported or tested animation assets. This change does not claim a completed world, finished animation system, production build, APK or device test.
