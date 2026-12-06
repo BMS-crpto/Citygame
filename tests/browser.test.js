@@ -874,3 +874,15 @@ test('Unity aircraft have a separate arcade flight dynamics controller', () => {
   assert.match(aircraft, /SetThrottle/);
   assert.match(aircraft, /not a real-world flight model/);
 });
+
+
+test('Unity phone shell includes selectable iPhone 18 and Android device profiles', () => {
+  const runtime = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'Game', 'CitygameRuntime.cs'), 'utf8');
+  assert.match(runtime, /private string phoneModel = "iPhone 18 Pro"/);
+  assert.match(runtime, /"iPhone 18 Pro Max"/);
+  assert.match(runtime, /"Galaxy Ultra"/);
+  assert.match(runtime, /"Tecno Phantom"/);
+  assert.match(runtime, /citygame\.phoneModel/);
+  assert.match(runtime, /Change phone model/);
+  assert.match(runtime, /phoneModel \+ .*ClockText/);
+});
