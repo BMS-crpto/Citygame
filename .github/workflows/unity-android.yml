@@ -13,6 +13,8 @@ on:
   pull_request:
     branches:
       - unity-android-workflow-fix
+      - realmwide-unity-core-integration
+      - multiplayer-authoritative-movement
     paths:
       - "unity/**"
       - ".github/workflows/unity-android.yml"
