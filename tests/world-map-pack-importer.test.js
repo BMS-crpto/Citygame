@@ -25,3 +25,11 @@ test('world map importer keeps DEM validation and terrain collider generation', 
   assert.match(source, /Terrain\.CreateTerrainGameObject\(terrainData\)/);
   assert.match(source, /TerrainCollider/);
 });
+
+test('Unity foundation scene prefers imported map geometry and keeps fallback explicit', () => {
+  const setupPath = path.join(__dirname, '..', 'unity', 'Assets', 'Editor', 'CitygameProjectSetup.cs');
+  const setup = fs.readFileSync(setupPath, 'utf8');
+  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, "LagosMapData"\)/);
+  assert.match(setup, /if \(!realWorldMapLoaded\)/);
+  assert.match(setup, /LagosBlockGenerator\.Build/);
+});
