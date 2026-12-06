@@ -2,9 +2,9 @@ name: Citygame checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, unity-openworld-foundation, realmwide-unity-integration]
   pull_request:
-    branches: [main]
+    branches: [main, unity-openworld-foundation, realmwide-unity-integration]
 
 jobs:
   quality:

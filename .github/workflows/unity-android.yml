@@ -1,11 +1,13 @@
-# Needs repository secrets UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD.
+# Requires a valid UNITY_LICENSE repository secret; email/password are not required for license-file activation.
 # See https://game.ci/docs/github/getting-started/ for how to obtain the license file.
 name: Unity Android build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [unity-openworld-foundation, realmwide-unity-integration]
   push:
-    branches: [unity-openworld-foundation]
+    branches: [unity-openworld-foundation, realmwide-unity-integration]
     paths: ['unity/**', '.github/workflows/unity-android.yml']
 
 permissions:
@@ -36,8 +38,6 @@ jobs:
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: unity
           targetPlatform: Android
