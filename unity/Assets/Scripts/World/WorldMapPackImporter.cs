@@ -87,6 +87,18 @@ namespace Citygame.World
             terrainObject.GetComponent<TerrainCollider>().terrainData = terrainData;
             return true;
         }
+        static float TerrainHeightAt(Transform root, float x, float z)
+        {
+            Terrain terrain = root.GetComponentInChildren<Terrain>();
+            if (terrain == null || terrain.terrainData == null) return 0f;
+            Vector3 world = root.TransformPoint(new Vector3(x, 0f, z));
+            Vector3 origin = terrain.transform.position;
+            Vector3 size = terrain.terrainData.size;
+            if (world.x < origin.x || world.z < origin.z ||
+                world.x > origin.x + size.x || world.z > origin.z + size.z) return 0f;
+            float sampledWorldY = terrain.SampleHeight(world) + origin.y;
+            return root.InverseTransformPoint(new Vector3(world.x, sampledWorldY, world.z)).y;
+        }
         static void DestroyGenerated(UnityEngine.Object target)
         {
             if (target == null) return;
@@ -127,7 +139,7 @@ namespace Citygame.World
                 Vector2 tangent = (after - before).normalized;
                 Vector2 side = new Vector2(-tangent.y, tangent.x) * halfWidth;
                 float elevation = f.elevations != null && f.elevations.Length == n ? f.elevations[i] : 0f;
-                float roadY = elevation + .035f;
+                float roadY = (f.elevations != null && f.elevations.Length == n ? elevation : TerrainHeightAt(root, f.points[i].x, f.points[i].y)) + .035f;
                 vertices[i * 2] = new Vector3(f.points[i].x + side.x, roadY, f.points[i].y + side.y);
                 vertices[i * 2 + 1] = new Vector3(f.points[i].x - side.x, roadY, f.points[i].y - side.y);
                 if (i == n - 1) continue;
@@ -155,7 +167,7 @@ namespace Citygame.World
             line.widthMultiplier = Mathf.Clamp(f.width, 3f, 24f);
             line.sharedMaterial = material; line.numCapVertices = 3; line.numCornerVertices = 3;
             for (int i = 0; i < f.points.Length; i++)
-                line.SetPosition(i, new Vector3(f.points[i].x, .02f, f.points[i].y));
+                line.SetPosition(i, new Vector3(f.points[i].x, TerrainHeightAt(root, f.points[i].x, f.points[i].y) + .02f, f.points[i].y));
         }
 
         static float Cross(Vector2 a, Vector2 b)
@@ -306,8 +318,9 @@ namespace Citygame.World
             for (int i = 0; i < count; i++)
             {
                 Vector2 point = polygon[i];
-                vertices[i] = new Vector3(point.x, 0f, point.y);
-                vertices[i + count] = new Vector3(point.x, height, point.y);
+                float groundY = TerrainHeightAt(root, point.x, point.y);
+                vertices[i] = new Vector3(point.x, groundY, point.y);
+                vertices[i + count] = new Vector3(point.x, groundY + height, point.y);
             }
 
             // The normalized outline is counter-clockwise in map coordinates.
@@ -354,7 +367,7 @@ namespace Citygame.World
 
             Vector3[] vertices = new Vector3[polygon.Count];
             for (int i = 0; i < vertices.Length; i++)
-                vertices[i] = new Vector3(polygon[i].x, 0.015f, polygon[i].y);
+                vertices[i] = new Vector3(polygon[i].x, TerrainHeightAt(root, polygon[i].x, polygon[i].y) + 0.015f, polygon[i].y);
 
             // Reverse the counter-clockwise map winding so the visible surface faces up.
             List<int> triangles = new List<int>(indices.Count);
