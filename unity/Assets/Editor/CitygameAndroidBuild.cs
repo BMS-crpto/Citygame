@@ -13,6 +13,7 @@ namespace Citygame.Editor
         [MenuItem("Citygame/Build Android APK")]
         public static void BuildAndroid()
         {
+            CitygameCharacterAssetPipeline.ImportExistingPlayerCharacters();
             CitygameProjectSetup.CreateFoundationScene();
 
             PlayerSettings.productName = "Citygame";
