@@ -40,6 +40,28 @@ namespace Citygame.World
         private float speedKph;
 
         public float SpeedKph => speedKph;
+
+        public void ConfigureWheelSet(WheelCollider[] colliders, Transform[] visuals)
+        {
+            if (colliders == null || visuals == null || colliders.Length != 4 || visuals.Length != 4)
+                throw new System.ArgumentException("A road vehicle requires four matching wheel colliders and visual meshes.");
+
+            wheels = new Wheel[4];
+            for (int i = 0; i < 4; i++)
+            {
+                if (colliders[i] == null)
+                    throw new System.ArgumentException("WheelCollider entry " + i + " is missing.");
+                wheels[i] = new Wheel
+                {
+                    collider = colliders[i],
+                    visual = visuals[i],
+                    steer = i == 1 || i == 3,
+                    drive = true,
+                    handbrake = i == 0 || i == 2
+                };
+            }
+        }
+
         public void SetDriveInput(Vector2 input) => driveInput = Vector2.ClampMagnitude(input, 1f);
         public void SetHandbrake(bool active) => handbrakeInput = active;
 
@@ -53,14 +75,10 @@ namespace Citygame.World
             body.centerOfMass += centerOfMassOffset;
             body.maxAngularVelocity = 7f;
 
-            if (wheels == null || wheels.Length < 4)
-                Debug.LogError("Citygame vehicle requires four configured WheelCollider entries.", this);
-            else
-            {
+            if (wheels != null && wheels.Length > 0)
                 foreach (Wheel wheel in wheels)
-                    if (wheel == null || wheel.collider == null)
-                        Debug.LogError("Citygame vehicle has an unassigned WheelCollider.", this);
-            }
+                    if (wheel != null && wheel.collider == null)
+                        Debug.LogWarning("Citygame vehicle has a WheelCollider entry awaiting prefab configuration.", this);
         }
 
         private void Update()
@@ -75,7 +93,9 @@ namespace Citygame.World
 
         private void FixedUpdate()
         {
-            if (wheels == null || wheels.Length < 4 || body == null) return;
+            if (wheels == null || wheels.Length != 4 || body == null) return;
+            for (int i = 0; i < wheels.Length; i++)
+                if (wheels[i] == null || wheels[i].collider == null) return;
 
             speedKph = body.linearVelocity.magnitude * 3.6f;
             float speedFactor = Mathf.Clamp01(speedKph / maxSpeedKph);
