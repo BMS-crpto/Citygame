@@ -837,3 +837,15 @@ test('Unity ambient pedestrians use curated human GLBs instead of visible capsul
   assert.match(npc, /InstantiateMainSceneAsync/);
   assert.match(generator, /GetComponent<Renderer>\(\)\.enabled = false;[\s\S]*?AddComponent<CitygameNpcVisuals>/);
 });
+
+
+test('Unity NPC GLB loading cancels delayed and in-flight work when a pedestrian is destroyed', () => {
+  const npc = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameNpcVisuals.cs'), 'utf8');
+  assert.match(npc, /using System\.Threading;/);
+  assert.match(npc, /CancellationTokenSource/);
+  assert.match(npc, /Task\.Delay\([^;]*,\s*token\)/);
+  assert.match(npc, /token\.IsCancellationRequested/);
+  assert.match(npc, /catch \(OperationCanceledException\)/);
+  assert.match(npc, /cancellation\.Cancel\(\)/);
+  assert.match(npc, /if \(this == null \|\| token\.IsCancellationRequested\)/);
+});
