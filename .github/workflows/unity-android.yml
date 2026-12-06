@@ -49,8 +49,8 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
         shell: bash
         run: |
-          if [ -z "$UNITY_LICENSE" ]; then
-            echo "::error::Unity activation secret is missing. Configure a valid UNITY_LICENSE file."
+          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Personal Unity activation requires UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD secrets."
             exit 1
           fi
 
@@ -58,6 +58,8 @@ jobs:
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: unity
           targetPlatform: Android
