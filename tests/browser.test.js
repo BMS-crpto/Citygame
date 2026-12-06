@@ -849,3 +849,28 @@ test('Unity NPC GLB loading cancels delayed and in-flight work when a pedestrian
   assert.match(npc, /loadCancellation\.Cancel\(\)/);
   assert.match(npc, /if \(this == null \|\| token\.IsCancellationRequested\)/);
 });
+
+
+test('Unity road vehicles have a separate Rigidbody and WheelCollider physics foundation', () => {
+  const vehicle = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameWheelVehiclePhysics.cs'), 'utf8');
+  assert.match(vehicle, /RequireComponent\(typeof\(Rigidbody\)\)/);
+  assert.match(vehicle, /WheelCollider/);
+  assert.match(vehicle, /motorTorque/);
+  assert.match(vehicle, /brakeTorque/);
+  assert.match(vehicle, /steerAngle/);
+  assert.match(vehicle, /GetWorldPose/);
+  assert.match(vehicle, /ApplyAntiRoll/);
+  assert.match(vehicle, /SetDriveInput/);
+});
+
+test('Unity aircraft have a separate arcade flight dynamics controller', () => {
+  const aircraft = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameAircraftController.cs'), 'utf8');
+  assert.match(aircraft, /RequireComponent\(typeof\(Rigidbody\)\)/);
+  assert.match(aircraft, /maximumThrust/);
+  assert.match(aircraft, /liftCoefficient/);
+  assert.match(aircraft, /dragCoefficient/);
+  assert.match(aircraft, /AddRelativeTorque/);
+  assert.match(aircraft, /SetFlightInput/);
+  assert.match(aircraft, /SetThrottle/);
+  assert.match(aircraft, /not a real-world flight model/);
+});
