@@ -33,6 +33,7 @@ namespace Citygame.World
             Transform root = new GameObject("WORLD MAP • OPENSTREETMAP DATA").transform;
             root.SetParent(parent, false);
             TryBuildTerrain(root, doc.terrain);
+            Terrain terrain = root.GetComponentInChildren<Terrain>();
             Material road = Mat(new Color(.12f,.13f,.14f), mapShader);
             Material water = Mat(new Color(.08f,.34f,.48f), mapShader);
             Material park = Mat(new Color(.20f,.38f,.20f), mapShader);
@@ -41,10 +42,10 @@ namespace Citygame.World
             foreach (WorldMapFeature f in doc.features)
             {
                 if (f == null || f.points == null || f.points.Length < 2) continue;
-                if (f.kind == "road") { if (MakeRoad(root, f, road)) roads++; }
-                else if (f.kind == "building") { if (MakeFootprint(root, f, building)) buildings++; }
-                else if (f.kind == "water") { if (MakeFlatPolygon(root, f, water)) waterCount++; }
-                else if (f.kind == "waterline") MakeWaterLine(root, f, water);
+                if (f.kind == "road") { if (MakeRoad(root, f, road, terrain)) roads++; }
+                else if (f.kind == "building") { if (MakeFootprint(root, f, building, terrain)) buildings++; }
+                else if (f.kind == "water") { if (MakeFlatPolygon(root, f, water, terrain)) waterCount++; }
+                else if (f.kind == "waterline") MakeWaterLine(root, f, water, terrain);
                 else if (f.kind == "park") MakeFlatPolygon(root, f, park);
             }
             if (roads == 0)
@@ -87,9 +88,8 @@ namespace Citygame.World
             terrainObject.GetComponent<TerrainCollider>().terrainData = terrainData;
             return true;
         }
-        static float TerrainHeightAt(Transform root, float x, float z)
+        static float TerrainHeightAt(Transform root, Terrain terrain, float x, float z)
         {
-            Terrain terrain = root.GetComponentInChildren<Terrain>();
             if (terrain == null || terrain.terrainData == null) return 0f;
             Vector3 world = root.TransformPoint(new Vector3(x, 0f, z));
             Vector3 origin = terrain.transform.position;
@@ -126,7 +126,7 @@ namespace Citygame.World
             return true;
         }
 
-        static bool MakeRoad(Transform root, WorldMapFeature f, Material material)
+        static bool MakeRoad(Transform root, WorldMapFeature f, Material material, Terrain terrain)
         {
             int n = f.points.Length;
             float halfWidth = Mathf.Clamp(f.width, 2f, 18f) * .5f;
@@ -139,7 +139,7 @@ namespace Citygame.World
                 Vector2 tangent = (after - before).normalized;
                 Vector2 side = new Vector2(-tangent.y, tangent.x) * halfWidth;
                 float elevation = f.elevations != null && f.elevations.Length == n ? f.elevations[i] : 0f;
-                float roadY = (f.elevations != null && f.elevations.Length == n ? elevation : TerrainHeightAt(root, f.points[i].x, f.points[i].y)) + .035f;
+                float roadY = (f.elevations != null && f.elevations.Length == n ? elevation : TerrainHeightAt(root, terrain, f.points[i].x, f.points[i].y)) + .035f;
                 vertices[i * 2] = new Vector3(f.points[i].x + side.x, roadY, f.points[i].y + side.y);
                 vertices[i * 2 + 1] = new Vector3(f.points[i].x - side.x, roadY, f.points[i].y - side.y);
                 if (i == n - 1) continue;
@@ -158,7 +158,7 @@ namespace Citygame.World
             return true;
         }
 
-        static void MakeWaterLine(Transform root, WorldMapFeature f, Material material)
+        static void MakeWaterLine(Transform root, WorldMapFeature f, Material material, Terrain terrain)
         {
             GameObject go = new GameObject(string.IsNullOrEmpty(f.name) ? "OSM waterway" : f.name);
             go.transform.SetParent(root, false);
@@ -302,7 +302,7 @@ namespace Citygame.World
             return triangles;
         }
 
-        static bool MakeFootprint(Transform root, WorldMapFeature f, Material material)
+        static bool MakeFootprint(Transform root, WorldMapFeature f, Material material, Terrain terrain)
         {
             List<Vector2> polygon = CleanPolygon(f.points);
             List<int> caps = TriangulatePolygon(polygon);
@@ -318,7 +318,7 @@ namespace Citygame.World
             for (int i = 0; i < count; i++)
             {
                 Vector2 point = polygon[i];
-                float groundY = TerrainHeightAt(root, point.x, point.y);
+                float groundY = TerrainHeightAt(root, terrain, point.x, point.y);
                 vertices[i] = new Vector3(point.x, groundY, point.y);
                 vertices[i + count] = new Vector3(point.x, groundY + height, point.y);
             }
@@ -355,7 +355,7 @@ namespace Citygame.World
             return true;
         }
 
-        static bool MakeFlatPolygon(Transform root, WorldMapFeature f, Material material)
+        static bool MakeFlatPolygon(Transform root, WorldMapFeature f, Material material, Terrain terrain)
         {
             List<Vector2> polygon = CleanPolygon(f.points);
             List<int> indices = TriangulatePolygon(polygon);
@@ -367,7 +367,7 @@ namespace Citygame.World
 
             Vector3[] vertices = new Vector3[polygon.Count];
             for (int i = 0; i < vertices.Length; i++)
-                vertices[i] = new Vector3(polygon[i].x, TerrainHeightAt(root, polygon[i].x, polygon[i].y) + 0.015f, polygon[i].y);
+                vertices[i] = new Vector3(polygon[i].x, TerrainHeightAt(root, terrain, polygon[i].x, polygon[i].y) + 0.015f, polygon[i].y);
 
             // Reverse the counter-clockwise map winding so the visible surface faces up.
             List<int> triangles = new List<int>(indices.Count);
