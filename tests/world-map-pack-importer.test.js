@@ -1,0 +1,34 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const importer = fs.readFileSync(path.join(root, 'unity/Assets/Scripts/World/WorldMapPackImporter.cs'), 'utf8');
+const setup = fs.readFileSync(path.join(root, 'unity/Assets/Editor/CitygameProjectSetup.cs'), 'utf8');
+
+test('world map importer accepts omitted feature arrays when valid terrain exists', () => {
+  assert.match(importer, /WorldMapFeature\[\] features = doc\.features \?\? Array\.Empty<WorldMapFeature>\(\)/);
+  assert.match(importer, /foreach \(WorldMapFeature f in features\)/);
+  assert.match(importer, /roads == 0 && terrain == null/);
+});
+
+test('world map importer keeps safe region-neutral resource loading', () => {
+  assert.match(importer, /TryBuild\(Transform parent, string resourcePath\)/);
+  assert.match(importer, /Resources\.Load<TextAsset>\(resourcePath\)/);
+  assert.match(importer, /resourcePath\.Contains\("\.\."\)/);
+});
+
+test('world map importer retains DEM validation and collider generation', () => {
+  assert.match(importer, /TryBuildTerrain\(root, doc\.terrain\)/);
+  assert.match(importer, /Terrain\.CreateTerrainGameObject\(terrainData\)/);
+  assert.match(importer, /TerrainCollider/);
+});
+
+test('Unity scene uses imported map geometry before the documented fallback', () => {
+  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, "LagosMapData"\)/);
+  assert.match(setup, /if \(!realLagosLoaded\)/);
+  assert.match(setup, /LagosBlockGenerator\.Build/);
+});
