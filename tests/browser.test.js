@@ -823,3 +823,17 @@ test('browser gameplay E2E stabilizes cosmetic motion and uses a verified Play h
   assert.match(e2e, /playHitTest\.receivesClick/);
   assert.match(e2e, /playTarget\.click\(\{\s*timeout:\s*10000,\s*force:\s*true\s*\}\)/);
 });
+
+
+test('Unity ambient pedestrians use curated human GLBs instead of visible capsule placeholders', () => {
+  const npc = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameNpcVisuals.cs'), 'utf8');
+  const pipeline = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Editor', 'CitygameCharacterAssetPipeline.cs'), 'utf8');
+  const generator = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'LagosBlockGenerator.cs'), 'utf8');
+  for (const model of ['man.glb', 'woman.glb', 'businessman.glb', 'suit.glb', 'punk.glb', 'Male.glb', 'Female.glb']) {
+    assert.ok(npc.includes('"' + model + '"'), 'NPC catalogue is missing ' + model);
+    assert.ok(pipeline.includes('"' + model + '"'), 'asset intake is missing ' + model);
+  }
+  assert.match(npc, /await importer\.Load\(uri\)/);
+  assert.match(npc, /InstantiateMainSceneAsync/);
+  assert.match(generator, /GetComponent<Renderer>\(\)\.enabled = false;[\s\S]*?AddComponent<CitygameNpcVisuals>/);
+});

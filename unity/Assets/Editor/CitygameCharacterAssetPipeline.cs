@@ -4,14 +4,14 @@ using UnityEngine;
 
 namespace Citygame.Editor
 {
-    /// <summary>
-    /// Stages the repository's existing player GLBs into StreamingAssets so
-    /// glTFast can load them in both Editor play mode and Android builds.
-    /// Original source assets remain in public/models as the canonical copies.
-    /// </summary>
+    /// <summary>Stages the curated player and ambient NPC GLBs for Android runtime loading.</summary>
     public static class CitygameCharacterAssetPipeline
     {
-        private static readonly string[] CharacterFiles = { "Male.glb", "Female.glb" };
+        private static readonly string[] CharacterFiles =
+        {
+            "Male.glb", "Female.glb", "man.glb", "woman.glb",
+            "businessman.glb", "suit.glb", "punk.glb"
+        };
 
         [MenuItem("Citygame/Import Existing Player Characters")]
         public static void ImportExistingPlayerCharacters()
@@ -44,14 +44,13 @@ namespace Citygame.Editor
                     continue;
                 }
 
-                string targetPath = Path.Combine(targetDirectory, fileName);
-                File.Copy(sourcePath, targetPath, true);
+                File.Copy(sourcePath, Path.Combine(targetDirectory, fileName), true);
                 imported++;
             }
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             Debug.Log("Citygame character asset intake finished. Staged " + imported +
-                " of " + CharacterFiles.Length + " player models into Assets/StreamingAssets/Characters.");
+                " of " + CharacterFiles.Length + " curated player/NPC models.");
         }
 
         private static bool IsGlbFile(string path)

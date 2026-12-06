@@ -467,8 +467,10 @@ namespace Citygame.World
                 pedestrian.transform.SetParent(root, false);
                 pedestrian.transform.position = new Vector3(-34f + i * 9f, 0.9f, i % 2 == 0 ? 7.5f : -7.5f) + root.position;
                 pedestrian.transform.localScale = new Vector3(0.65f, 0.9f, 0.65f);
-                pedestrian.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(
-                    Random.Range(0.25f, 0.85f), Random.Range(0.2f, 0.75f), Random.Range(0.2f, 0.8f)));
+                // Keep the capsule only as a lightweight movement/collision root.
+                // The visible body is loaded from the curated human GLB catalogue.
+                pedestrian.GetComponent<Renderer>().enabled = false;
+                pedestrian.AddComponent<CitygameNpcVisuals>();
                 SidewalkPedestrian walker = pedestrian.AddComponent<SidewalkPedestrian>();
                 walker.Configure(root.position.x - 38f, root.position.x + 38f, root.position.z + (i % 2 == 0 ? 7.5f : -7.5f));
             }
