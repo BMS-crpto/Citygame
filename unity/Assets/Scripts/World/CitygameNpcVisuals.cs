@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using GLTFast;
 using UnityEngine;
@@ -22,17 +23,29 @@ namespace Citygame.World
         [SerializeField, Min(0.5f)] private float targetHeight = 1.72f;
         private GltfImport activeImport;
         private GameObject activeModelRoot;
+        private readonly CancellationTokenSource loadCancellation = new CancellationTokenSource();
 
         private async void Start()
         {
             // Spread initial loads across frames so the first world frame does
             // not start every pedestrian import at once on mobile hardware.
-            await Task.Delay(UnityEngine.Random.Range(40, 420));
-            string model = NpcModels[UnityEngine.Random.Range(0, NpcModels.Length)];
-            await LoadModel(model);
+            CancellationToken token = loadCancellation.Token;
+            try
+            {
+                await Task.Delay(UnityEngine.Random.Range(40, 420), token);
+                if (this == null || token.IsCancellationRequested)
+                    return;
+
+                string model = NpcModels[UnityEngine.Random.Range(0, NpcModels.Length)];
+                await LoadModel(model, token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Pedestrian despawned during its stagger delay; no visual work remains.
+            }
         }
 
-        private async Task LoadModel(string fileName)
+        private async Task LoadModel(string fileName, CancellationToken token)
         {
             string path = Path.Combine(Application.streamingAssetsPath, "Characters", fileName);
             Uri uri = path.IndexOf("://", StringComparison.Ordinal) >= 0 ||
@@ -41,19 +54,35 @@ namespace Citygame.World
                 : new Uri(Path.GetFullPath(path));
 
             GltfImport importer = new GltfImport();
+            GameObject modelRoot = null;
             try
             {
-                if (!await importer.Load(uri))
+                bool loaded = await importer.Load(uri);
+                if (this == null || token.IsCancellationRequested)
+                {
+                    importer.Dispose();
+                    return;
+                }
+
+                if (!loaded)
                 {
                     importer.Dispose();
                     Debug.LogWarning("Citygame NPC model could not be loaded: " + fileName);
                     return;
                 }
 
-                GameObject modelRoot = new GameObject("NPC Visual · " + Path.GetFileNameWithoutExtension(fileName));
+                modelRoot = new GameObject("NPC Visual · " + Path.GetFileNameWithoutExtension(fileName));
                 modelRoot.transform.SetParent(transform, false);
                 GameObjectInstantiator instantiator = new GameObjectInstantiator(importer, modelRoot.transform);
-                if (!await importer.InstantiateMainSceneAsync(instantiator))
+                bool instantiated = await importer.InstantiateMainSceneAsync(instantiator);
+                if (this == null || token.IsCancellationRequested)
+                {
+                    if (modelRoot != null) Destroy(modelRoot);
+                    importer.Dispose();
+                    return;
+                }
+
+                if (!instantiated)
                 {
                     Destroy(modelRoot);
                     importer.Dispose();
@@ -73,8 +102,11 @@ namespace Citygame.World
             }
             catch (Exception exception)
             {
+                if (modelRoot != null)
+                    Destroy(modelRoot);
                 importer.Dispose();
-                Debug.LogWarning("Citygame NPC model load failed for " + fileName + ": " + exception.Message);
+                if (this != null && !token.IsCancellationRequested)
+                    Debug.LogWarning("Citygame NPC model load failed for " + fileName + ": " + exception.Message);
             }
         }
 
@@ -109,6 +141,9 @@ namespace Citygame.World
 
         private void OnDestroy()
         {
+            loadCancellation.Cancel();
+            loadCancellation.Dispose();
+
             if (activeModelRoot != null)
                 Destroy(activeModelRoot);
             if (activeImport != null)
