@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-const streets = fs.readFileSync(path.join(root, '..', 'public', 'citygame-lagos-streets.js'), 'utf8');
+const streets = fs.readFileSync(path.join(root, 'public', 'citygame-lagos-streets.js'), 'utf8');
 
 test('the live browser entry point uses the established Lagos street system only', () => {
   assert.match(html, /<script src="\/citygame-lagos-streets\.js/);
