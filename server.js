@@ -6,6 +6,7 @@ const https = require('https');
 const BUILD = require('./public/buildings.js');   // every building you can walk into (shared with the browser)
 const BLD = BUILD.list();
 const WORLD_REGIONS = require('./lib/world-regions');
+const WORLD_COUNTRIES = require('./lib/world-countries');
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 function verifyGoogle(token, cb) {
   if (!GOOGLE_CLIENT_ID) return cb(null);
@@ -260,6 +261,19 @@ const server = http.createServer((req, res) => {
   if (req.method === 'POST' && (route === '/api/register' || route === '/api/login')) return authApi(req, res);
   if (route === '/api/account' || route === '/api/account/profile') return accountApi(req, res);
   if (req.method === 'GET' && route === '/api/health') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ ok: true, storage: UP_ON ? (dbWritesOk ? 'upstash (accounts are permanent)' : 'upstash unreachable - using temporary files') : 'temporary file (accounts are WIPED when Render restarts or redeploys)', accounts: Object.keys(accounts).length - 1, lastError: dbLastError })); }
+  if (req.method === 'GET' && route === '/api/world/countries') {
+    const query = new URL(req.url, 'http://localhost').searchParams;
+    const region = query.get('region') || '';
+    const search = query.get('search') || '';
+    const countries = WORLD_COUNTRIES.listCountries({ region, search });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(JSON.stringify({
+      ok: true,
+      countryCount: WORLD_COUNTRIES.COUNTRY_COUNT,
+      coverageStandard: '193 UN member states plus the Holy See and the State of Palestine',
+      countries
+    }));
+  }
   if (req.method === 'GET' && route === '/api/world/regions') {
     const query = new URL(req.url, 'http://localhost').searchParams;
     const launchableOnly = query.get('launchableOnly') === 'true';
