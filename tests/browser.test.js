@@ -846,6 +846,6 @@ test('Unity NPC GLB loading cancels delayed and in-flight work when a pedestrian
   assert.match(npc, /Task\.Delay\([^;]*,\s*token\)/);
   assert.match(npc, /token\.IsCancellationRequested/);
   assert.match(npc, /catch \(OperationCanceledException\)/);
-  assert.match(npc, /cancellation\.Cancel\(\)/);
+  assert.match(npc, /loadCancellation\\.Cancel\\(\\)/);
   assert.match(npc, /if \(this == null \|\| token\.IsCancellationRequested\)/);
 });
