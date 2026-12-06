@@ -80,6 +80,13 @@ This separation prevents the country picker, travel system and map streaming lay
 
 This is a geometry-ingestion foundation, not final AAA rendering. The current importer still uses simple shared materials and basic extruded footprints; it does not yet implement DEM terrain elevation, detailed road layers/markings, curbs, sidewalks, building facade assets/interiors, vegetation scattering, photogrammetry, traffic routing or streaming lifecycle. Those systems must be added and profiled before claiming a GTA-quality world. The Unity importer has not been compiled or run in-editor in this CI environment.
 
+
+### Terrain and road elevation pipeline — current implementation
+
+The generic Unity map importer now accepts optional DEM terrain data in each map-pack document. Terrain uses a square heightmap with a supported Unity resolution (33–513, power-of-two intervals), a world-space size, and a flattened normalized height array. It creates a Unity Terrain plus TerrainCollider. Road features can carry per-vertex elevation values; generated road strips use those heights rather than forcing every road to a single flat Y coordinate. The Unity foundation-scene generator now calls the region-neutral importer. A flat compatibility ground is created only when an imported legacy pack has no terrain; the old procedural district remains a fallback when no usable map pack is installed.
+
+**Important current limitation:** no DEM terrain payload has been added to the repository's Lagos map resources yet. The pipeline is implemented, but the rendered world will not gain real hills, slopes or elevation until a correctly projected and licensed elevation dataset is supplied in the map pack. Road geometry is still a simple strip mesh; junction stitching, lane markings, sidewalks, bridges, tunnels, terrain conformance, and road-class-specific surface layers remain unfinished. The Unity C# project has not yet been compiled or visually inspected in the Unity Editor.
+
 ## Animation direction
 
 Animation is a first-class system, not a handful of movement clips. Build animation sets around locomotion, traversal, social interaction, lifestyle, sports and vehicles. The initial catalogue in `lib/world-regions.js` is a planning contract only; it does not mean animation clips or rigs have been imported.
