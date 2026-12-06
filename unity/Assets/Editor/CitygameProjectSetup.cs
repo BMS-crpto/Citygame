@@ -56,6 +56,7 @@ namespace Citygame.Editor
             controller.radius = 0.38f;
             controller.center = Vector3.zero;
             player.AddComponent<ThirdPersonMotor>();
+            player.AddComponent<CitygameCharacterVisuals>();
 
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
