@@ -34,6 +34,17 @@ A registered destination is not proof of a completed map. Each region pack must 
 
 The browser server exposes `GET /api/world/regions` as a read-only discovery endpoint. It returns the default region ID, registered region metadata and the animation catalogue. Optional query parameters are `launchableOnly=true` and `country=NG|US|CA|AU`. This endpoint advertises destination metadata only; it does not load a map, initiate travel or make a planned destination playable.
 
+## City decoration and regional art direction
+
+Every registered region now carries a distinct visual-theme specification: colour palette, architecture motifs, streetscape dressing, original landmark concepts, vegetation and atmospheric conditions. The theme metadata is returned by the region discovery API so a future client renderer or asset streamer can consume one consistent source of truth.
+
+- **Lagos:** tropical coastal light, a varied skyline, colourful mixed-use shopfronts, market streets, local transit, palms, waterfront promenades and original cultural landmarks.
+- **Coastline City (USA):** glass downtown towers, brick mid-rise blocks, tree-lined suburbs, civic plazas, riverfront skyline and four-season lighting.
+- **Northstar (Canada):** alpine lodges, timber-and-stone chalets, snowy streets, spruce forests, mountain resort landmarks and winter atmosphere.
+- **Suncoast (Australia):** bright coastal apartments, beach houses, surf promenades, cycle paths, eucalyptus, dune grasses and ocean-facing landmarks.
+
+These are art-direction specifications, not completed 3D decoration. Actual implementation still requires authored or licensed models, material/texture sets, vegetation, landmark meshes, lighting/weather integration and placement in streamed map cells. Keep landmark designs original and avoid copying real game maps or proprietary assets.
+
 ## Animation direction
 
 Animation is a first-class system, not a handful of movement clips. Build animation sets around locomotion, traversal, social interaction, lifestyle, sports and vehicles. The initial catalogue in `lib/world-regions.js` is a planning contract only; it does not mean animation clips or rigs have been imported.
