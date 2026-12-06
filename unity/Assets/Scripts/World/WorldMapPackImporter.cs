@@ -19,7 +19,7 @@ namespace Citygame.World
             if (asset == null) return false;
             WorldMapDocument doc;
             try { doc = JsonUtility.FromJson<WorldMapDocument>(asset.text); }
-            catch (Exception e) { Debug.LogError("Lagos map data could not be parsed: " + e.Message); return false; }
+            catch (Exception e) { Debug.LogError("World map data could not be parsed: " + e.Message); return false; }
             if (doc == null || doc.features == null || doc.features.Length == 0) return false;
 
             Shader mapShader = ResolveMapShader();
@@ -369,6 +369,6 @@ public static class LagosRealMapImporter
 {
     public static bool TryBuild(Transform parent)
     {
-        return WorldMapPackImporter.TryBuild(parent, "LagosMapData");
+        return Citygame.World.WorldMapPackImporter.TryBuild(parent, "LagosMapData");
     }
 }
