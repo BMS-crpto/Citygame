@@ -150,7 +150,7 @@ namespace Citygame.World
             {
                 if (wheel == null || wheel.collider == null || wheel.visual == null) continue;
                 wheel.collider.GetWorldPose(out Vector3 position, out Quaternion rotation);
-                wheel.visual.SetPositionAndRotation(position, rotation);
+                wheel.visual.SetPositionAndRotation(position, rotation * Quaternion.Euler(0f, 0f, 90f));
             }
         }
 
