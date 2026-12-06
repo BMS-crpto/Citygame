@@ -45,6 +45,20 @@ Every registered region now carries a distinct visual-theme specification: colou
 
 These are art-direction specifications, not completed 3D decoration. Actual implementation still requires authored or licensed models, material/texture sets, vegetation, landmark meshes, lighting/weather integration and placement in streamed map cells. Keep landmark designs original and avoid copying real game maps or proprietary assets.
 
+
+## Global country catalogue (Stage 1)
+
+`lib/world-countries.js` provides a stable, data-only country directory for the commonly used 195-country convention: 193 UN member states plus the Holy See and the State of Palestine. Each record includes ISO alpha-2 and alpha-3 identifiers, common English name, UN geographic region/subregion and capital where available. The dataset is based on the public `mledoze/countries` country dataset; country records are directory metadata, not playable-world claims.
+
+- `GET /api/world/countries` returns the full country directory.
+- `?region=Africa` filters by geographic region.
+- `?search=Nigeria` searches by country name or ISO code.
+- `lib/world-regions.js` remains the separate destination/map-pack registry. A country can exist in the directory without having a playable map.
+- The initial playable destination remains Lagos. The USA, Canada and Australia city entries remain planned until their map packs and gameplay are implemented and tested.
+- The 195-country directory is not a claim that every territory, dependency or disputed state is represented; those can be handled through a separately defined territories policy if the game later needs them.
+
+This separation prevents the country picker, travel system and map streaming layer from treating a country directory entry as proof that a complete world has shipped.
+
 ## Animation direction
 
 Animation is a first-class system, not a handful of movement clips. Build animation sets around locomotion, traversal, social interaction, lifestyle, sports and vehicles. The initial catalogue in `lib/world-regions.js` is a planning contract only; it does not mean animation clips or rigs have been imported.
