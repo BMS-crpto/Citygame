@@ -1,10 +1,12 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from download_lagos_osm import element_to_feature, features_from_payload
-from convert_lagos_osm import feature_to_map_features
+from convert_lagos_osm import feature_to_map_features, load_terrain
 
 
 def way(tags, coords):
@@ -16,6 +18,39 @@ def way(tags, coords):
 
 
 class OSMConverterTests(unittest.TestCase):
+    def test_projection_can_be_centered_on_any_region(self):
+        polygon = [[3.3, 6.5], [3.31, 6.5], [3.31, 6.51], [3.3, 6.5]]
+        converted = feature_to_map_features({
+            "properties": {"building": "yes"},
+            "geometry": {"type": "Polygon", "coordinates": [polygon]}
+        }, origin_lat=6.5, origin_lon=3.3)
+        self.assertEqual(converted[0]["points"][0], [0.0, 0.0])
+
+    def test_dem_sidecar_validates_and_loads_supported_heightmap(self):
+        payload = {"resolution": 33, "size": {"x": 100, "y": 20, "z": 100},
+                   "heights": [0.25] * (33 * 33)}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "dem.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            terrain = load_terrain(path)
+        self.assertEqual(terrain["resolution"], 33)
+        self.assertEqual(len(terrain["heights"]), 1089)
+        self.assertEqual(terrain["size"]["y"], 20.0)
+
+    def test_dem_sidecar_rejects_bad_dimensions_and_samples(self):
+        cases = [
+            {"resolution": 32, "size": {"x": 1, "y": 1, "z": 1}, "heights": [0] * 1024},
+            {"resolution": 33, "size": {"x": 1, "y": 1, "z": 1}, "heights": [0] * 10},
+            {"resolution": 33, "size": {"x": 1, "y": 1, "z": 1}, "heights": [1.5] * 1089},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for index, payload in enumerate(cases):
+                path = Path(directory) / f"dem-{index}.json"
+                path.write_text(json.dumps(payload), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    load_terrain(path)
+
+
     def test_closed_waterway_polygon_is_preserved_as_water(self):
         feature = {
             "properties": {"waterway": "riverbank", "name": "Lagoon"},
