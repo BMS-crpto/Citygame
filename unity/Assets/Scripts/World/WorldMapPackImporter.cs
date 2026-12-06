@@ -146,7 +146,7 @@ namespace Citygame.World
             return true;
         }
 
-        static void MakeWaterLine(Transform root, LagosMapFeature f, Material material)
+        static void MakeWaterLine(Transform root, WorldMapFeature f, Material material)
         {
             GameObject go = new GameObject(string.IsNullOrEmpty(f.name) ? "OSM waterway" : f.name);
             go.transform.SetParent(root, false);
@@ -290,7 +290,7 @@ namespace Citygame.World
             return triangles;
         }
 
-        static bool MakeFootprint(Transform root, LagosMapFeature f, Material material)
+        static bool MakeFootprint(Transform root, WorldMapFeature f, Material material)
         {
             List<Vector2> polygon = CleanPolygon(f.points);
             List<int> caps = TriangulatePolygon(polygon);
@@ -342,7 +342,7 @@ namespace Citygame.World
             return true;
         }
 
-        static bool MakeFlatPolygon(Transform root, LagosMapFeature f, Material material)
+        static bool MakeFlatPolygon(Transform root, WorldMapFeature f, Material material)
         {
             List<Vector2> polygon = CleanPolygon(f.points);
             List<int> indices = TriangulatePolygon(polygon);
