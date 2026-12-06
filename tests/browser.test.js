@@ -886,3 +886,20 @@ test('Unity phone shell includes selectable iPhone 18 and Android device profile
   assert.match(runtime, /Change phone model/);
   assert.match(runtime, /phoneModel \+ .*ClockText/);
 });
+
+
+test('generated Unity starter cars are wired to four physical WheelColliders', () => {
+  const generator = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'LagosBlockGenerator.cs'), 'utf8');
+  const rideable = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'RideableCar.cs'), 'utf8');
+  const physics = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameWheelVehiclePhysics.cs'), 'utf8');
+  assert.match(generator, /new WheelCollider\[4\]/);
+  assert.match(generator, /AddComponent<WheelCollider>/);
+  assert.match(generator, /ConfigureWheelSet\(wheelColliders, wheelVisuals\)/);
+  assert.match(generator, /wheelCollider\.suspensionSpring = spring/);
+  assert.match(rideable, /ConfigureWheelPhysics\(CitygameWheelVehiclePhysics physics\)/);
+  assert.match(rideable, /wheelPhysics\.SetDriveInput\(driveInput\)/);
+  assert.match(rideable, /if \(wheelPhysics != null\)/);
+  assert.match(physics, /WheelCollider/);
+  assert.match(physics, /ApplyAntiRoll/);
+  assert.match(physics, /GetWorldPose/);
+});
