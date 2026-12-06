@@ -46,7 +46,7 @@ namespace Citygame.World
                 else if (f.kind == "building") { if (MakeFootprint(root, f, building, terrain)) buildings++; }
                 else if (f.kind == "water") { if (MakeFlatPolygon(root, f, water, terrain)) waterCount++; }
                 else if (f.kind == "waterline") MakeWaterLine(root, f, water, terrain);
-                else if (f.kind == "park") MakeFlatPolygon(root, f, park);
+                else if (f.kind == "park") MakeFlatPolygon(root, f, park, terrain);
             }
             if (roads == 0)
             {
@@ -167,7 +167,7 @@ namespace Citygame.World
             line.widthMultiplier = Mathf.Clamp(f.width, 3f, 24f);
             line.sharedMaterial = material; line.numCapVertices = 3; line.numCornerVertices = 3;
             for (int i = 0; i < f.points.Length; i++)
-                line.SetPosition(i, new Vector3(f.points[i].x, TerrainHeightAt(root, f.points[i].x, f.points[i].y) + .02f, f.points[i].y));
+                line.SetPosition(i, new Vector3(f.points[i].x, TerrainHeightAt(root, terrain, f.points[i].x, f.points[i].y) + .02f, f.points[i].y));
         }
 
         static float Cross(Vector2 a, Vector2 b)
