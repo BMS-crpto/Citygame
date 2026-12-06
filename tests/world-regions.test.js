@@ -39,3 +39,22 @@ test('animation catalogue includes skiing and broad life-simulation movement', (
   assert.ok(catalogue.social.includes('dance-loop'));
   assert.ok(catalogue.vehicles.includes('vehicle-enter'));
 });
+
+test('each destination defines a distinct city visual identity', () => {
+  const expected = {
+    'ng-lagos': ['palm-lined coastal roads', 'royal palms'],
+    'us-coastline': ['glass downtown towers', 'maple trees'],
+    'ca-northstar': ['mountain lodge buildings', 'spruce forests'],
+    'au-suncoast': ['surfboard-lined beach walks', 'eucalyptus trees']
+  };
+  for (const [id, markers] of Object.entries(expected)) {
+    const region = world.getRegion(id);
+    assert.ok(region.visualTheme, id + ' needs a visual theme');
+    assert.ok(region.visualTheme.architecture.length >= 3);
+    assert.ok(region.visualTheme.streetscape.length >= 3);
+    assert.ok(region.visualTheme.landmarks.length >= 2);
+    assert.ok(region.visualTheme.vegetation.includes(markers[1]));
+    assert.ok(region.visualTheme.streetscape.includes(markers[0]) || region.visualTheme.architecture.includes(markers[0]));
+    assert.ok(region.visualTheme.palette.every(color => /^#[0-9a-f]{6}$/i.test(color)));
+  }
+});
