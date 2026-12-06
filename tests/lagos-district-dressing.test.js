@@ -7,26 +7,22 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-const dressing = fs.readFileSync(path.join(root, 'public/lagos-district-dressing.js'), 'utf8');
+const streets = fs.readFileSync(path.join(root, '..', 'public', 'citygame-lagos-streets.js'), 'utf8');
 
-test('Lagos district dressing is loaded by the live browser entry point', () => {
-  assert.match(html, /<script src="\/lagos-district-dressing\.js\?v=1"><\/script>/);
+test('the live browser entry point uses the established Lagos street system only', () => {
+  assert.match(html, /<script src="\/citygame-lagos-streets\.js/);
+  assert.doesNotMatch(html, /lagos-district-dressing\.js/);
 });
 
-test('Lagos dressing is idempotent and waits for the shared Three.js scene', () => {
-  assert.match(dressing, /lagosDressingApplied/);
-  assert.match(dressing, /window\.scene/);
-  assert.match(dressing, /MAX_WAIT/);
+test('the live street system owns streetlights, shelters and district signs', () => {
+  assert.match(streets, /streetLights/);
+  assert.match(streets, /busShelters/);
+  assert.match(streets, /districtSigns/);
 });
 
-test('Lagos street dressing covers the five existing districts', () => {
-  for (const name of ['VI / EKO', 'LEKKI', 'IKEJA', 'SURULERE', 'MAINLAND MARKET']) {
-    assert.ok(dressing.includes(name), 'missing district dressing for ' + name);
-  }
-});
-
-test('repeated street props use instanced meshes for mobile draw-call control', () => {
-  assert.match(dressing, /new THREE\.InstancedMesh/);
-  assert.match(dressing, /function instanced/);
-  assert.match(dressing, /street locations/);
+test('vehicle handling has per-class tuning, progressive throttle and braking', () => {
+  assert.match(html, /const tune=myCol===5/);
+  assert.match(html, /tune\.brake/);
+  assert.match(html, /Math\.exp\(-tune\.drag\*dt\)/);
+  assert.match(html, /speedFactor=Math\.min\(1,Math\.abs\(speed\)\/12\)/);
 });
