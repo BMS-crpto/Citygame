@@ -81,6 +81,16 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual([item["kind"] for item in water], ["water", "water"])
         self.assertEqual([item["kind"] for item in park], ["park", "park"])
 
+    def test_polygon_with_inner_ring_is_skipped(self):
+        feature = {
+            "properties": {"building": "yes", "name": "Courtyard building"},
+            "geometry": {"type": "Polygon", "coordinates": [
+                [[3.3, 6.5], [3.31, 6.5], [3.31, 6.51], [3.3, 6.5]],
+                [[3.302, 6.502], [3.304, 6.502], [3.304, 6.504], [3.302, 6.502]]
+            ]}
+        }
+        self.assertEqual(feature_to_map_features(feature), [])
+
     def test_multipolygon_parts_with_inner_rings_are_skipped(self):
         feature = {
             "properties": {"building": "yes"},
