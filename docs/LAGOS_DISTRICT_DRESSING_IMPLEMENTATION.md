@@ -1,29 +1,22 @@
-# Lagos district dressing implementation
+# Lagos street integration and vehicle handling
 
-## Scope
+## Decision
 
-This change adds a runtime decoration pass to the existing browser Three.js city. It is the first visible environment-dressing implementation, not a claim that the entire Lagos map has production art.
+The additional district-dressing runtime pass has been removed. Inspection showed that the established `public/citygame-lagos-streets.js` already builds streetlights, storm drains, bus shelters, traffic signals and district signs. The extra pass repeated several of those props and used approximate district-centre coordinates that were not safe relative to the 64-metre building grid.
 
-## Runtime integration
+The live entry point now relies on the established street system rather than loading a second overlapping decoration layer. No new props are placed until they can be positioned from verified road and building geometry.
 
-- `public/index.html` loads `/lagos-district-dressing.js` after the core city script.
-- The module waits for the shared `window.scene` and Three.js runtime before adding props.
-- The pass is idempotent, so it will not duplicate decoration if initialisation is retried.
-- Existing building, road, collision, and world-generation logic is not replaced.
+## Vehicle handling update
 
-## Visible props
+The existing player movement loop now uses per-class vehicle tuning:
+- Different acceleration, braking, drag, reverse limits, maximum speeds and steering response for buses, keke, motorcycles, emergency trucks, sports cars and standard cars.
+- Throttle input accelerates progressively.
+- Opposite-direction input brakes before changing direction, instead of immediately applying reverse torque.
+- Releasing the accelerator applies exponential rolling drag.
+- Steering response scales with vehicle speed and reverses correctly while reversing.
 
-The first pass dresses five existing city areas: VI/Eko, Lekki, Ikeja, Surulere, and Mainland Market. It adds palm trees where appropriate, street lamps, benches, planted planters, bollards, market counters and canopies, plus small district identity signs.
+This is an arcade handling improvement to the existing browser vehicle controller. It is not a full rigid-body simulation: suspension, tyre friction, transmission gears, damage, wheel animation and detailed interior controls remain future work.
 
-Repeated geometry is batched with `THREE.InstancedMesh` to keep draw calls controlled on mobile devices. The props are lightweight scene geometry; they are not imported high-detail GLB assets.
+## Verification
 
-## Limitations and next work
-
-- Placement is an initial visual pass and still needs in-game visual QA for clipping, collision clearance, and exact sidewalk alignment.
-- No new high-detail building GLBs, animated crowds, traffic upgrades, or weather effects are included here.
-- Follow-up work should add district-specific shopfront detail, road markings and street furniture, then verify frame time on a low-end Android device.
-- This module is browser Three.js code. It does not implement the parallel Unity client.
-
-## Verification status
-
-Automated tests assert that the module is loaded, idempotent, covers the five named districts, and uses instancing. These are source-level checks; they are not a browser gameplay test. GitHub Actions has not yet reported a run for the current PR head.
+The automated test now checks that the live entry point uses the established street infrastructure, does not load the removed overlapping pass, and retains the vehicle-handling tuning and braking logic. These are source-level checks. Browser gameplay and Android device performance still require separate verification.
