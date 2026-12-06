@@ -30,6 +30,10 @@ A registered destination is not proof of a completed map. Each region pack must 
 - Multiplayer-first social design: parties, crews, homes, business teams, events, emotes, safe social spaces and moderation tools.
 - Optional secret superpowers: rare, discoverable and balanced; players without powers retain complete progression and meaningful roles.
 
+## First server integration
+
+The browser server exposes `GET /api/world/regions` as a read-only discovery endpoint. It returns the default region ID, registered region metadata and the animation catalogue. Optional query parameters are `launchableOnly=true` and `country=NG|US|CA|AU`. This endpoint advertises destination metadata only; it does not load a map, initiate travel or make a planned destination playable.
+
 ## Animation direction
 
 Animation is a first-class system, not a handful of movement clips. Build animation sets around locomotion, traversal, social interaction, lifestyle, sports and vehicles. The initial catalogue in `lib/world-regions.js` is a planning contract only; it does not mean animation clips or rigs have been imported.
