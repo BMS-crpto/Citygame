@@ -1,0 +1,417 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Citygame.World
+{
+    [Serializable] public class WorldMapDocument { public string regionId; public string countryCode; public string source; public string attribution; public float originLat; public float originLon; public WorldMapTerrainData terrain; public WorldMapFeature[] features; }
+    [Serializable] public class WorldMapFeature { public string kind; public string name; public string roadClass; public float width; public float height; public Vector2[] points; public float[] elevations; }
+    [Serializable] public class WorldMapTerrainData { public int resolution; public Vector3 size; public float[] heights; }
+
+    public static class WorldMapPackImporter
+    {
+        public static bool TryBuild(Transform parent, string resourcePath)
+        {
+            if (parent == null || string.IsNullOrWhiteSpace(resourcePath) ||
+                resourcePath.Contains("..") || resourcePath.StartsWith("/") || resourcePath.Contains("\\"))
+                return false;
+            TextAsset asset = Resources.Load<TextAsset>(resourcePath);
+            if (asset == null) return false;
+            WorldMapDocument doc;
+            try { doc = JsonUtility.FromJson<WorldMapDocument>(asset.text); }
+            catch (Exception e) { Debug.LogError("World map data could not be parsed: " + e.Message); return false; }
+            if (doc == null) return false;
+            WorldMapFeature[] features = doc.features ?? Array.Empty<WorldMapFeature>();
+
+            Shader mapShader = ResolveMapShader();
+            if (mapShader == null)
+            {
+                Debug.LogWarning("World map import could not find a compatible shader. Falling back to the procedural city.");
+                return false;
+            }
+
+            Transform root = new GameObject("WORLD MAP • OPENSTREETMAP DATA").transform;
+            root.SetParent(parent, false);
+            TryBuildTerrain(root, doc.terrain);
+            Terrain terrain = root.GetComponentInChildren<Terrain>();
+            Material road = Mat(new Color(.12f,.13f,.14f), mapShader);
+            Material water = Mat(new Color(.08f,.34f,.48f), mapShader);
+            Material park = Mat(new Color(.20f,.38f,.20f), mapShader);
+            Material building = Mat(new Color(.57f,.49f,.39f), mapShader);
+            int roads = 0, buildings = 0, waterCount = 0;
+            foreach (WorldMapFeature f in features)
+            {
+                if (f == null || f.points == null || f.points.Length < 2) continue;
+                if (f.kind == "road") { if (MakeRoad(root, f, road, terrain)) roads++; }
+                else if (f.kind == "building") { if (MakeFootprint(root, f, building, terrain)) buildings++; }
+                else if (f.kind == "water") { if (MakeFlatPolygon(root, f, water, terrain)) waterCount++; }
+                else if (f.kind == "waterline") MakeWaterLine(root, f, water, terrain);
+                else if (f.kind == "park") MakeFlatPolygon(root, f, park, terrain);
+            }
+            if (roads == 0 && terrain == null)
+            {
+                DestroyGeneratedMeshes(root);
+                DestroyGenerated(root.gameObject);
+                DestroyGenerated(road);
+                DestroyGenerated(water);
+                DestroyGenerated(park);
+                DestroyGenerated(building);
+                Debug.LogWarning("World map import produced neither usable roads nor valid terrain. Falling back to the procedural city.");
+                return false;
+            }
+            Debug.Log("Imported world map pack: " + roads + " roads, " + buildings + " building footprints, " + waterCount + " water features, terrain=" + (terrain != null) + ". " + doc.attribution);
+            return true;
+        }
+
+        static bool TryBuildTerrain(Transform root, WorldMapTerrainData source)
+        {
+            if (source == null || source.resolution < 33 || source.resolution > 513 ||
+                ((source.resolution - 1) & (source.resolution - 2)) != 0 ||
+                source.heights == null || source.heights.Length != source.resolution * source.resolution ||
+                source.size.x <= 0f || source.size.y <= 0f || source.size.z <= 0f) return false;
+            float[,] heights = new float[source.resolution, source.resolution];
+            for (int z = 0; z < source.resolution; z++)
+                for (int x = 0; x < source.resolution; x++)
+                {
+                    float value = source.heights[z * source.resolution + x];
+                    if (float.IsNaN(value) || float.IsInfinity(value)) return false;
+                    heights[z, x] = Mathf.Clamp01(value);
+                }
+            TerrainData terrainData = new TerrainData();
+            terrainData.heightmapResolution = source.resolution;
+            terrainData.size = source.size;
+            terrainData.SetHeights(0, 0, heights);
+            GameObject terrainObject = Terrain.CreateTerrainGameObject(terrainData);
+            terrainObject.name = "Imported DEM Terrain";
+            terrainObject.transform.SetParent(root, false);
+            terrainObject.transform.localPosition = Vector3.zero;
+            terrainObject.GetComponent<TerrainCollider>().terrainData = terrainData;
+            return true;
+        }
+        static float TerrainHeightAt(Transform root, Terrain terrain, float x, float z)
+        {
+            if (terrain == null || terrain.terrainData == null) return 0f;
+            Vector3 world = root.TransformPoint(new Vector3(x, 0f, z));
+            Vector3 origin = terrain.transform.position;
+            Vector3 size = terrain.terrainData.size;
+            if (world.x < origin.x || world.z < origin.z ||
+                world.x > origin.x + size.x || world.z > origin.z + size.z) return 0f;
+            float sampledWorldY = terrain.SampleHeight(world) + origin.y;
+            return root.InverseTransformPoint(new Vector3(world.x, sampledWorldY, world.z)).y;
+        }
+        static void DestroyGenerated(UnityEngine.Object target)
+        {
+            if (target == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(target);
+            else UnityEngine.Object.DestroyImmediate(target);
+        }
+
+        static void DestroyGeneratedMeshes(Transform root)
+        {
+            if (root == null) return;
+            MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>();
+            for (int i = 0; i < filters.Length; i++)
+                DestroyGenerated(filters[i].sharedMesh);
+        }
+
+        static bool SetMeshIndexFormat(Mesh mesh, int vertexCount)
+        {
+            if (vertexCount <= 65535) return true;
+            if (!SystemInfo.supports32bitsIndices)
+            {
+                Debug.LogWarning("Skipping oversized OSM mesh because this device does not support 32-bit mesh indices.");
+                return false;
+            }
+            mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            return true;
+        }
+
+        static bool MakeRoad(Transform root, WorldMapFeature f, Material material, Terrain terrain)
+        {
+            int n = f.points.Length;
+            float halfWidth = Mathf.Clamp(f.width, 2f, 18f) * .5f;
+            Vector3[] vertices = new Vector3[n * 2];
+            int[] triangles = new int[(n - 1) * 6];
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 before = f.points[Mathf.Max(0, i - 1)];
+                Vector2 after = f.points[Mathf.Min(n - 1, i + 1)];
+                Vector2 tangent = (after - before).normalized;
+                Vector2 side = new Vector2(-tangent.y, tangent.x) * halfWidth;
+                float elevation = f.elevations != null && f.elevations.Length == n ? f.elevations[i] : 0f;
+                float roadY = (f.elevations != null && f.elevations.Length == n ? elevation : TerrainHeightAt(root, terrain, f.points[i].x, f.points[i].y)) + .035f;
+                vertices[i * 2] = new Vector3(f.points[i].x + side.x, roadY, f.points[i].y + side.y);
+                vertices[i * 2 + 1] = new Vector3(f.points[i].x - side.x, roadY, f.points[i].y - side.y);
+                if (i == n - 1) continue;
+                int t = i * 6, v = i * 2;
+                triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
+                triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
+            }
+            Mesh mesh = new Mesh { name = "OSM drivable road surface" };
+            if (!SetMeshIndexFormat(mesh, vertices.Length)) { UnityEngine.Object.Destroy(mesh); return false; }
+            mesh.vertices = vertices; mesh.triangles = triangles; mesh.RecalculateNormals();
+            GameObject go = new GameObject(string.IsNullOrEmpty(f.name) ? "OSM road" : f.name);
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            return true;
+        }
+
+        static void MakeWaterLine(Transform root, WorldMapFeature f, Material material, Terrain terrain)
+        {
+            GameObject go = new GameObject(string.IsNullOrEmpty(f.name) ? "OSM waterway" : f.name);
+            go.transform.SetParent(root, false);
+            LineRenderer line = go.AddComponent<LineRenderer>();
+            line.useWorldSpace = false; line.positionCount = f.points.Length;
+            line.widthMultiplier = Mathf.Clamp(f.width, 3f, 24f);
+            line.sharedMaterial = material; line.numCapVertices = 3; line.numCornerVertices = 3;
+            for (int i = 0; i < f.points.Length; i++)
+                line.SetPosition(i, new Vector3(f.points[i].x, TerrainHeightAt(root, terrain, f.points[i].x, f.points[i].y) + .02f, f.points[i].y));
+        }
+
+        static float Cross(Vector2 a, Vector2 b)
+        {
+            return a.x * b.y - a.y * b.x;
+        }
+
+        static float Cross(Vector2 a, Vector2 b, Vector2 c)
+        {
+            return Cross(b - a, c - a);
+        }
+
+        static float SignedArea(List<Vector2> polygon)
+        {
+            double area = 0d;
+            for (int i = 0; i < polygon.Count; i++)
+            {
+                Vector2 a = polygon[i];
+                Vector2 b = polygon[(i + 1) % polygon.Count];
+                area += (double)a.x * b.y - (double)b.x * a.y;
+            }
+            return (float)(area * 0.5d);
+        }
+
+        // OSM rings can contain duplicate or collinear nodes. Remove those
+        // before triangulation and normalize the outline to counter-clockwise.
+        static List<Vector2> CleanPolygon(Vector2[] points)
+        {
+            List<Vector2> polygon = new List<Vector2>(points.Length);
+            for (int i = 0; i < points.Length; i++)
+            {
+                Vector2 point = points[i];
+                if (polygon.Count == 0 || (point - polygon[polygon.Count - 1]).sqrMagnitude > 0.0001f)
+                    polygon.Add(point);
+            }
+
+            if (polygon.Count > 2 && (polygon[0] - polygon[polygon.Count - 1]).sqrMagnitude <= 0.0001f)
+                polygon.RemoveAt(polygon.Count - 1);
+
+            bool changed = true;
+            int passes = 0;
+            while (changed && polygon.Count >= 3 && passes++ < points.Length * 2)
+            {
+                changed = false;
+                for (int i = 0; i < polygon.Count; i++)
+                {
+                    Vector2 previous = polygon[(i + polygon.Count - 1) % polygon.Count];
+                    Vector2 current = polygon[i];
+                    Vector2 next = polygon[(i + 1) % polygon.Count];
+                    Vector2 first = current - previous;
+                    Vector2 second = next - current;
+                    if (Mathf.Abs(Cross(first, second)) <= 0.001f && Vector2.Dot(first, second) >= -0.001f)
+                    {
+                        polygon.RemoveAt(i);
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+
+            if (polygon.Count >= 3 && SignedArea(polygon) < 0f)
+                polygon.Reverse();
+            return polygon;
+        }
+
+        static bool PointInTriangle(Vector2 point, Vector2 a, Vector2 b, Vector2 c)
+        {
+            const float epsilon = 0.0001f;
+            return Cross(a, b, point) >= -epsilon &&
+                   Cross(b, c, point) >= -epsilon &&
+                   Cross(c, a, point) >= -epsilon;
+        }
+
+        // Ear clipping handles concave OSM footprints; a triangle fan can
+        // cross outside concave outlines and leave gaps in the city surface.
+        static List<int> TriangulatePolygon(List<Vector2> polygon)
+        {
+            List<int> triangles = new List<int>(polygon.Count > 2 ? (polygon.Count - 2) * 3 : 0);
+            if (polygon.Count < 3 || Mathf.Abs(SignedArea(polygon)) <= 0.0001f)
+                return triangles;
+
+            List<int> remaining = new List<int>(polygon.Count);
+            for (int i = 0; i < polygon.Count; i++)
+                remaining.Add(i);
+
+            int safety = polygon.Count * polygon.Count;
+            while (remaining.Count > 3 && safety-- > 0)
+            {
+                bool foundEar = false;
+                for (int i = 0; i < remaining.Count; i++)
+                {
+                    int previous = remaining[(i + remaining.Count - 1) % remaining.Count];
+                    int current = remaining[i];
+                    int next = remaining[(i + 1) % remaining.Count];
+                    if (Cross(polygon[previous], polygon[current], polygon[next]) <= 0.0001f)
+                        continue;
+
+                    bool containsVertex = false;
+                    for (int j = 0; j < remaining.Count; j++)
+                    {
+                        int candidate = remaining[j];
+                        if (candidate == previous || candidate == current || candidate == next)
+                            continue;
+                        if (PointInTriangle(polygon[candidate], polygon[previous], polygon[current], polygon[next]))
+                        {
+                            containsVertex = true;
+                            break;
+                        }
+                    }
+
+                    if (containsVertex)
+                        continue;
+
+                    triangles.Add(previous);
+                    triangles.Add(current);
+                    triangles.Add(next);
+                    remaining.RemoveAt(i);
+                    foundEar = true;
+                    break;
+                }
+
+                if (!foundEar)
+                    return new List<int>();
+            }
+
+            if (remaining.Count == 3)
+            {
+                triangles.Add(remaining[0]);
+                triangles.Add(remaining[1]);
+                triangles.Add(remaining[2]);
+            }
+            return triangles;
+        }
+
+        static bool MakeFootprint(Transform root, WorldMapFeature f, Material material, Terrain terrain)
+        {
+            List<Vector2> polygon = CleanPolygon(f.points);
+            List<int> caps = TriangulatePolygon(polygon);
+            if (caps.Count < 3)
+            {
+                Debug.LogWarning("Skipping invalid OSM building footprint: " + f.name);
+                return false;
+            }
+
+            float height = Mathf.Clamp(f.height, 3f, 65f);
+            int count = polygon.Count;
+            Vector3[] vertices = new Vector3[count * 2];
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 point = polygon[i];
+                float groundY = TerrainHeightAt(root, terrain, point.x, point.y);
+                vertices[i] = new Vector3(point.x, groundY, point.y);
+                vertices[i + count] = new Vector3(point.x, groundY + height, point.y);
+            }
+
+            // The normalized outline is counter-clockwise in map coordinates.
+            // Bottom faces point down, top faces point up, and side faces point out.
+            List<int> triangles = new List<int>(caps.Count * 2 + count * 6);
+            for (int i = 0; i < caps.Count; i += 3)
+            {
+                int a = caps[i];
+                int b = caps[i + 1];
+                int c = caps[i + 2];
+                triangles.Add(a); triangles.Add(b); triangles.Add(c);
+                triangles.Add(a + count); triangles.Add(c + count); triangles.Add(b + count);
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                int next = (i + 1) % count;
+                triangles.Add(i); triangles.Add(next + count); triangles.Add(next);
+                triangles.Add(i); triangles.Add(i + count); triangles.Add(next + count);
+            }
+
+            Mesh mesh = new Mesh { name = "OSM building footprint" };
+            if (!SetMeshIndexFormat(mesh, vertices.Length)) { UnityEngine.Object.Destroy(mesh); return false; }
+            mesh.vertices = vertices;
+            mesh.triangles = triangles.ToArray();
+            mesh.RecalculateNormals();
+            GameObject go = new GameObject(string.IsNullOrEmpty(f.name) ? "OSM building" : f.name);
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            return true;
+        }
+
+        static bool MakeFlatPolygon(Transform root, WorldMapFeature f, Material material, Terrain terrain)
+        {
+            List<Vector2> polygon = CleanPolygon(f.points);
+            List<int> indices = TriangulatePolygon(polygon);
+            if (indices.Count < 3)
+            {
+                Debug.LogWarning("Skipping invalid OSM " + f.kind + " polygon: " + f.name);
+                return false;
+            }
+
+            Vector3[] vertices = new Vector3[polygon.Count];
+            for (int i = 0; i < vertices.Length; i++)
+                vertices[i] = new Vector3(polygon[i].x, TerrainHeightAt(root, terrain, polygon[i].x, polygon[i].y) + 0.015f, polygon[i].y);
+
+            // Reverse the counter-clockwise map winding so the visible surface faces up.
+            List<int> triangles = new List<int>(indices.Count);
+            for (int i = 0; i < indices.Count; i += 3)
+            {
+                triangles.Add(indices[i]);
+                triangles.Add(indices[i + 2]);
+                triangles.Add(indices[i + 1]);
+            }
+
+            Mesh mesh = new Mesh { name = "OSM " + f.kind + " polygon" };
+            if (!SetMeshIndexFormat(mesh, vertices.Length)) { UnityEngine.Object.Destroy(mesh); return false; }
+            mesh.vertices = vertices;
+            mesh.triangles = triangles.ToArray();
+            mesh.RecalculateNormals();
+            GameObject go = new GameObject(string.IsNullOrEmpty(f.name) ? f.kind : f.name);
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            return true;
+        }
+
+        static Shader ResolveMapShader()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            return shader;
+        }
+
+        static Material Mat(Color color, Shader shader)
+        {
+            Material material = new Material(shader);
+            material.color = color;
+            return material;
+        }
+    }
+}
+// Backward-compatible entry point for the existing Lagos map resource.
+public static class LagosRealMapImporter
+{
+    public static bool TryBuild(Transform parent)
+    {
+        return Citygame.World.WorldMapPackImporter.TryBuild(parent, "LagosMapData");
+    }
+}
