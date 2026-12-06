@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const https = require('https');
 const BUILD = require('./public/buildings.js');   // every building you can walk into (shared with the browser)
 const BLD = BUILD.list();
-const WORLD = require('./lib/world-regions');
+const WORLD_REGIONS = require('./lib/world-regions');
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 function verifyGoogle(token, cb) {
   if (!GOOGLE_CLIENT_ID) return cb(null);
@@ -264,13 +264,13 @@ const server = http.createServer((req, res) => {
     const query = new URL(req.url, 'http://localhost').searchParams;
     const launchableOnly = query.get('launchableOnly') === 'true';
     const countryCode = query.get('country');
-    const regions = WORLD.listRegions({ launchableOnly, countryCode });
+    const regions = WORLD_REGIONS.listRegions({ launchableOnly, countryCode });
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60', 'X-Content-Type-Options': 'nosniff' });
     return res.end(JSON.stringify({
       ok: true,
-      defaultRegionId: WORLD.DEFAULT_REGION_ID,
+      defaultRegionId: WORLD_REGIONS.DEFAULT_REGION_ID,
       regions,
-      animationCatalogue: WORLD.getAnimationCatalogue()
+      animationCatalogue: WORLD_REGIONS.getAnimationCatalogue()
     }));
   }
   if (req.method === 'GET' && route === '/api/world-status') {
