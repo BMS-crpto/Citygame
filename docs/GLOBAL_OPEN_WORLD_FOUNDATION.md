@@ -73,6 +73,13 @@ These are art-direction specifications, not completed 3D decoration. Actual impl
 
 This separation prevents the country picker, travel system and map streaming layer from treating a country directory entry as proof that a complete world has shipped.
 
+
+## Region-agnostic real-world geometry import
+
+`unity/Assets/Scripts/World/WorldMapPackImporter.cs` adds a region-neutral Unity importer. A caller supplies a validated Unity Resources path for a map-pack JSON document; the document carries region and country identifiers, source attribution, origin coordinates and feature geometry. The importer supports road strips with colliders, triangulated building footprints with simple extrusion, water polygons, waterway lines and park polygons. The old Lagos entry point remains as a compatibility wrapper around the generic importer.
+
+This is a geometry-ingestion foundation, not final AAA rendering. The current importer still uses simple shared materials and basic extruded footprints; it does not yet implement DEM terrain elevation, detailed road layers/markings, curbs, sidewalks, building facade assets/interiors, vegetation scattering, photogrammetry, traffic routing or streaming lifecycle. Those systems must be added and profiled before claiming a GTA-quality world. The Unity importer has not been compiled or run in-editor in this CI environment.
+
 ## Animation direction
 
 Animation is a first-class system, not a handful of movement clips. Build animation sets around locomotion, traversal, social interaction, lifestyle, sports and vehicles. The initial catalogue in `lib/world-regions.js` is a planning contract only; it does not mean animation clips or rigs have been imported.
