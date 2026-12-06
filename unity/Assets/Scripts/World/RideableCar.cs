@@ -15,6 +15,7 @@ namespace Citygame.World
         [SerializeField] private Transform exitPoint;
         private ThirdPersonMotor occupant;
         private Rigidbody body;
+        private CitygameWheelVehiclePhysics wheelPhysics;
         private FollowCamera followCamera;
         private bool occupied;
         private Vector2 mobileDriveInput;
@@ -112,10 +113,11 @@ namespace Citygame.World
             if (bodyRenderer != null) originalPaint = bodyRenderer.material.color;
             body = GetComponent<Rigidbody>();
             if (body == null) body = gameObject.AddComponent<Rigidbody>();
-            body.isKinematic = true;
-            body.useGravity = false;
+            wheelPhysics = GetComponent<CitygameWheelVehiclePhysics>();
+            body.isKinematic = wheelPhysics == null;
+            body.useGravity = wheelPhysics != null;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            body.collisionDetectionMode = wheelPhysics != null ? CollisionDetectionMode.ContinuousDynamic : CollisionDetectionMode.ContinuousSpeculative;
             followCamera = FindObjectOfType<FollowCamera>();
             GameObject cameraTargetObject = new GameObject("Vehicle follow camera target");
             cameraTargetObject.transform.SetParent(transform, false);
@@ -145,6 +147,7 @@ namespace Citygame.World
 
             Vector2 keyboard = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
             driveInput = Vector2.ClampMagnitude(mobileDriveInput.sqrMagnitude > 0.001f ? mobileDriveInput : keyboard, 1f);
+            if (wheelPhysics != null) wheelPhysics.SetDriveInput(driveInput);
 
             // Physics movement is handled in FixedUpdate; keep presentation and input
             // responsive to the rendered frame so steering and wheel visuals stay smooth.
@@ -153,7 +156,7 @@ namespace Citygame.World
             if (steeringWheel != null)
                 steeringWheel.localRotation = Quaternion.Euler(0f, 0f, 90f + steeringVisual * steeringWheelAngle);
 
-            if (wheelVisuals != null)
+            if (wheelPhysics == null && wheelVisuals != null)
             {
                 float roll = currentSpeed * 360f / (2f * Mathf.PI * 0.34f) * Time.deltaTime;
                 for (int i = 0; i < wheelVisuals.Length; i++)
@@ -181,6 +184,15 @@ namespace Citygame.World
         private void FixedUpdate()
         {
             if (!occupied || occupant == null) return;
+            if (wheelPhysics != null)
+            {
+                currentSpeed = Mathf.Sign(driveInput.y) * wheelPhysics.SpeedKph / 3.6f;
+                currentGear = driveInput.y < -0.08f ? "R" : (driveInput.y > 0.08f || wheelPhysics.SpeedKph > 0.5f ? "D" : "N");
+                if (wheelPhysics.SpeedKph > 0.1f && fuelPercent > 0f)
+                    fuelPercent = Mathf.Max(0f, fuelPercent - wheelPhysics.SpeedKph / 3.6f * Time.fixedDeltaTime * 0.0018f);
+                if (fuelPercent <= 0f) wheelPhysics.SetDriveInput(Vector2.zero);
+                return;
+            }
 
             float throttle = driveInput.y;
             float steering = driveInput.x;
