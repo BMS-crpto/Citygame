@@ -89,14 +89,14 @@ def feature_to_map_features(feature, origin_lat=ORIGIN_LAT, origin_lon=ORIGIN_LO
                     for ring in polygon_rings if len(ring) >= 4]
         return [{"kind": "waterline", "name": name, "roadClass": "",
                  "width": 8, "height": 0,
-                 "points": [local_point(p) for p in line]}
+                 "points": [local_point(p, origin_lat, origin_lon) for p in line]}
                 for line in lines if len(line) >= 2]
 
     building = tags.get("building")
     if building and polygon_rings:
         return [{"kind": "building", "name": name, "roadClass": "",
                  "width": 0, "height": height_for(tags),
-                 "points": [local_point(p) for p in ring[:-1]]}
+                 "points": [local_point(p, origin_lat, origin_lon) for p in ring[:-1]]}
                 for ring in polygon_rings if len(ring) >= 4]
     if polygon_rings:
         kind = "water" if tags.get("natural") == "water" else (
@@ -105,7 +105,7 @@ def feature_to_map_features(feature, origin_lat=ORIGIN_LAT, origin_lon=ORIGIN_LO
         if kind:
             return [{"kind": kind, "name": name, "roadClass": "",
                      "width": 0, "height": 0,
-                     "points": [local_point(p) for p in ring[:-1]]}
+                     "points": [local_point(p, origin_lat, origin_lon) for p in ring[:-1]]}
                     for ring in polygon_rings if len(ring) >= 4]
     return []
 
