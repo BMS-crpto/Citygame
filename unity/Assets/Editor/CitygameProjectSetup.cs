@@ -22,7 +22,7 @@ namespace Citygame.Editor
             // procedural block remains only as a clearly logged fallback until
             // the project owner supplies a licensed/exported Lagos GeoJSON extract.
             GameObject mapRoot = new GameObject("Lagos Map Root");
-            bool realLagosLoaded = LagosRealMapImporter.TryBuild(mapRoot.transform);
+            bool realLagosLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, "LagosMapData");
             if (realLagosLoaded)
             {
                 // The imported map spans kilometres; enlarge the base ground so
