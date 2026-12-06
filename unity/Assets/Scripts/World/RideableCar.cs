@@ -80,6 +80,7 @@ namespace Citygame.World
             suspensionPivots = springs;
         }
 
+        public void ConfigureWheelPhysics(CitygameWheelVehiclePhysics physics) { wheelPhysics = physics; }
         public void ConfigureCockpit(Transform anchor) { cockpitAnchor = anchor; }
         public void ConfigureHeadlights(Light[] lights) { headlights = lights; SetHeadlights(false); }
 
