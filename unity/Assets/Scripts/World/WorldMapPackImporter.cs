@@ -5,8 +5,9 @@ using UnityEngine;
 
 namespace Citygame.World
 {
-    [Serializable] public class WorldMapDocument { public string regionId; public string countryCode; public string source; public string attribution; public float originLat; public float originLon; public WorldMapFeature[] features; }
-    [Serializable] public class WorldMapFeature { public string kind; public string name; public string roadClass; public float width; public float height; public Vector2[] points; }
+    [Serializable] public class WorldMapDocument { public string regionId; public string countryCode; public string source; public string attribution; public float originLat; public float originLon; public WorldMapTerrainData terrain; public WorldMapFeature[] features; }
+    [Serializable] public class WorldMapFeature { public string kind; public string name; public string roadClass; public float width; public float height; public Vector2[] points; public float[] elevations; }
+    [Serializable] public class WorldMapTerrainData { public int resolution; public Vector3 size; public float[] heights; }
 
     public static class WorldMapPackImporter
     {
@@ -31,6 +32,7 @@ namespace Citygame.World
 
             Transform root = new GameObject("WORLD MAP • OPENSTREETMAP DATA").transform;
             root.SetParent(parent, false);
+            TryBuildTerrain(root, doc.terrain);
             Material road = Mat(new Color(.12f,.13f,.14f), mapShader);
             Material water = Mat(new Color(.08f,.34f,.48f), mapShader);
             Material park = Mat(new Color(.20f,.38f,.20f), mapShader);
@@ -60,6 +62,31 @@ namespace Citygame.World
             return true;
         }
 
+        static bool TryBuildTerrain(Transform root, WorldMapTerrainData source)
+        {
+            if (source == null || source.resolution < 33 || source.resolution > 513 ||
+                ((source.resolution - 1) & (source.resolution - 2)) != 0 ||
+                source.heights == null || source.heights.Length != source.resolution * source.resolution ||
+                source.size.x <= 0f || source.size.y <= 0f || source.size.z <= 0f) return false;
+            float[,] heights = new float[source.resolution, source.resolution];
+            for (int z = 0; z < source.resolution; z++)
+                for (int x = 0; x < source.resolution; x++)
+                {
+                    float value = source.heights[z * source.resolution + x];
+                    if (float.IsNaN(value) || float.IsInfinity(value)) return false;
+                    heights[z, x] = Mathf.Clamp01(value);
+                }
+            TerrainData terrainData = new TerrainData();
+            terrainData.heightmapResolution = source.resolution;
+            terrainData.size = source.size;
+            terrainData.SetHeights(0, 0, heights);
+            GameObject terrainObject = Terrain.CreateTerrainGameObject(terrainData);
+            terrainObject.name = "Imported DEM Terrain";
+            terrainObject.transform.SetParent(root, false);
+            terrainObject.transform.localPosition = Vector3.zero;
+            terrainObject.GetComponent<TerrainCollider>().terrainData = terrainData;
+            return true;
+        }
         static void DestroyGenerated(UnityEngine.Object target)
         {
             if (target == null) return;
@@ -87,7 +114,7 @@ namespace Citygame.World
             return true;
         }
 
-        static bool MakeRoad(Transform root, LagosMapFeature f, Material material)
+        static bool MakeRoad(Transform root, WorldMapFeature f, Material material)
         {
             int n = f.points.Length;
             float halfWidth = Mathf.Clamp(f.width, 2f, 18f) * .5f;
@@ -99,8 +126,10 @@ namespace Citygame.World
                 Vector2 after = f.points[Mathf.Min(n - 1, i + 1)];
                 Vector2 tangent = (after - before).normalized;
                 Vector2 side = new Vector2(-tangent.y, tangent.x) * halfWidth;
-                vertices[i * 2] = new Vector3(f.points[i].x + side.x, .025f, f.points[i].y + side.y);
-                vertices[i * 2 + 1] = new Vector3(f.points[i].x - side.x, .025f, f.points[i].y - side.y);
+                float elevation = f.elevations != null && f.elevations.Length == n ? f.elevations[i] : 0f;
+                float roadY = elevation + .035f;
+                vertices[i * 2] = new Vector3(f.points[i].x + side.x, roadY, f.points[i].y + side.y);
+                vertices[i * 2 + 1] = new Vector3(f.points[i].x - side.x, roadY, f.points[i].y - side.y);
                 if (i == n - 1) continue;
                 int t = i * 6, v = i * 2;
                 triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
