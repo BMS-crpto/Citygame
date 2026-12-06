@@ -21,7 +21,7 @@ test('the live street system owns streetlights, shelters and district signs', ()
 });
 
 test('vehicle handling has per-class tuning, progressive throttle and braking', () => {
-  assert.match(html, /const tune=myCol===5/);
+  assert.match(html, /let accel=13,brake=20,drag=0\.58/);
   assert.match(html, /tune\.brake/);
   assert.match(html, /Math\.exp\(-tune\.drag\*dt\)/);
   assert.match(html, /speedFactor=Math\.min\(1,Math\.abs\(speed\)\/12\)/);
