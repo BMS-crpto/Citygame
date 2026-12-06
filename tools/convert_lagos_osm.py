@@ -8,7 +8,7 @@ The input should cover the chosen Lagos play area and contain OSM tags in featur
 Coordinates are projected locally in metres around central Lagos (6.5244, 3.3792).
 Unity JsonUtility requires Vector2 points as {x,y} objects, not coordinate arrays.
 """
-import json, math, re, sys
+import argparse, json, math, re
 from pathlib import Path
 
 ORIGIN_LAT, ORIGIN_LON = 6.5244, 3.3792
@@ -22,10 +22,11 @@ ROAD_WIDTH = {
 }
 
 
-def local_point(pair):
+def local_point(pair, origin_lat=ORIGIN_LAT, origin_lon=ORIGIN_LON):
     lon, lat = pair[:2]
-    return [round((lon-ORIGIN_LON)*METRES_PER_DEG_LON, 2),
-            round((lat-ORIGIN_LAT)*METRES_PER_DEG_LAT, 2)]
+    metres_per_deg_lon = 111320.0 * math.cos(math.radians(origin_lat))
+    return [round((lon-origin_lon)*metres_per_deg_lon, 2),
+            round((lat-origin_lat)*METRES_PER_DEG_LAT, 2)]
 
 
 def height_for(tags):
@@ -46,7 +47,7 @@ def height_for(tags):
         return 6.0
 
 
-def feature_to_map_features(feature):
+def feature_to_map_features(feature, origin_lat=ORIGIN_LAT, origin_lon=ORIGIN_LON):
     """Convert one GeoJSON feature to one or more Unity map features."""
     tags = feature.get("properties") or {}
     geom = feature.get("geometry") or {}
@@ -75,7 +76,7 @@ def feature_to_map_features(feature):
     if highway:
         return [{"kind": "road", "name": name, "roadClass": str(highway),
                  "width": ROAD_WIDTH.get(str(highway), 4), "height": 0,
-                 "points": [local_point(p) for p in line]}
+                 "points": [local_point(p, origin_lat, origin_lon) for p in line]}
                 for line in lines if len(line) >= 2]
 
     # Closed waterways are exported by the downloader as Polygon features.
@@ -84,7 +85,7 @@ def feature_to_map_features(feature):
         if polygon_rings:
             return [{"kind": "water", "name": name, "roadClass": "",
                      "width": 0, "height": 0,
-                     "points": [local_point(p) for p in ring[:-1]]}
+                     "points": [local_point(p, origin_lat, origin_lon) for p in ring[:-1]]}
                     for ring in polygon_rings if len(ring) >= 4]
         return [{"kind": "waterline", "name": name, "roadClass": "",
                  "width": 8, "height": 0,
@@ -109,23 +110,62 @@ def feature_to_map_features(feature):
     return []
 
 
+def load_terrain(path):
+    """Load and validate a flattened Unity DEM heightmap sidecar."""
+    if path is None:
+        return None
+    terrain = json.loads(Path(path).read_text(encoding="utf-8"))
+    resolution = int(terrain.get("resolution", 0))
+    size = terrain.get("size")
+    heights = terrain.get("heights")
+    if (resolution < 33 or resolution > 513 or
+            (resolution - 1) & (resolution - 2) or
+            not isinstance(size, dict) or
+            any(float(size.get(axis, 0)) <= 0 for axis in ("x", "y", "z")) or
+            not isinstance(heights, list) or len(heights) != resolution * resolution):
+        raise ValueError("DEM must contain resolution 33–513 (power-of-two intervals), positive size {x,y,z}, and resolution² normalized heights.")
+    normalized = []
+    for value in heights:
+        number = float(value)
+        if not math.isfinite(number) or number < 0 or number > 1:
+            raise ValueError("DEM height samples must be finite normalized values from 0 to 1.")
+        normalized.append(number)
+    return {"resolution": resolution,
+            "size": {axis: float(size[axis]) for axis in ("x", "y", "z")},
+            "heights": normalized}
+
+
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: convert_lagos_osm.py input.geojson output.json")
-    source, output = map(Path, sys.argv[1:])
+    parser = argparse.ArgumentParser(description="Convert OSM GeoJSON into a Unity world map pack.")
+    parser.add_argument("input_geojson")
+    parser.add_argument("output_json")
+    parser.add_argument("--origin-lat", type=float, default=ORIGIN_LAT)
+    parser.add_argument("--origin-lon", type=float, default=ORIGIN_LON)
+    parser.add_argument("--region-id", default="ng-lagos")
+    parser.add_argument("--country-code", default="NG")
+    parser.add_argument("--terrain-json", help="Optional normalized DEM sidecar JSON.")
+    args = parser.parse_args()
+    source, output = Path(args.input_geojson), Path(args.output_json)
     raw = json.loads(source.read_text(encoding="utf-8"))
     features = []
     for feature in raw.get("features", []):
-        features.extend(feature_to_map_features(feature))
+        features.extend(feature_to_map_features(feature, args.origin_lat, args.origin_lon))
     if not features:
         raise SystemExit("No usable OSM roads/buildings/water/park features found in input.")
-    doc = {"source": "OpenStreetMap", "attribution": "© OpenStreetMap contributors (ODbL)",
-           "originLat": ORIGIN_LAT, "originLon": ORIGIN_LON, "features": features}
+    try:
+        terrain = load_terrain(args.terrain_json)
+    except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Invalid DEM sidecar: {exc}")
+    doc = {"regionId": args.region_id, "countryCode": args.country_code.upper(),
+           "source": "OpenStreetMap", "attribution": "© OpenStreetMap contributors (ODbL)",
+           "originLat": args.origin_lat, "originLon": args.origin_lon,
+           "terrain": terrain, "features": features}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(doc, separators=(",", ":")), encoding="utf-8")
     counts = {k: sum(1 for f in features if f["kind"] == k)
               for k in ("road", "building", "water", "waterline", "park")}
-    print("Wrote", len(features), "features to", output, counts)
+    print("Wrote", len(features), "features to", output, counts,
+          "with DEM" if terrain else "without DEM")
 
 
 if __name__ == "__main__":
