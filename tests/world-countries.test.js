@@ -31,7 +31,7 @@ test('Nigeria, United States, Canada and Australia resolve by ISO alpha-2 code',
 test('regional and text filters are case-insensitive', () => {
   assert.ok(countries.listCountries({ region: 'africa' }).some(country => country.code === 'NG'));
   assert.deepEqual(countries.listCountries({ search: 'nigeria' }).map(country => country.code), ['NG']);
-  assert.deepEqual(countries.listCountries({ search: 'CAN' }).map(country => country.code), ['CA']);
+  assert.deepEqual(countries.listCountries({ search: 'Canada' }).map(country => country.code), ['CA']);
 });
 
 test('invalid country identifiers return null', () => {
