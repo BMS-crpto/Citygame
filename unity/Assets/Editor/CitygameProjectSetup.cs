@@ -16,25 +16,21 @@ namespace Citygame.Editor
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             WorldRegionDefinition activeRegion;
-            if (!WorldRegionCatalog.TryLoadActive(out activeRegion))
+            if (!WorldRegionCatalog.TryLoadActive(out activeRegion) ||
+                !WorldRegionCatalog.IsLaunchRegion(activeRegion))
             {
-                Debug.LogWarning("Active region configuration is unavailable or invalid. Using the documented Lagos starter profile.");
+                Debug.LogWarning("Active region is unavailable, invalid, or not in the three-country launch catalog. Using the documented Nigeria starter profile.");
                 activeRegion = WorldRegionCatalog.LagosFallback();
             }
 
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
             floor.name = activeRegion.displayName + " Fallback Ground";
             floor.transform.localScale = new Vector3(40f, 1f, 40f);
-            // Every country/region loads its own map pack and content profile.
-            // The Lagos fallback generator is never used to impersonate another country.
             GameObject mapRoot = new GameObject(activeRegion.displayName + " World Map Root");
             bool realRegionLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, activeRegion.mapResourcePath, activeRegion.countryCode, activeRegion.regionId);
             Terrain importedTerrain = null;
             if (realRegionLoaded)
             {
-                // The DEM terrain is the ground surface. Leaving the greybox
-                // plane enabled would create a huge overlapping collider and
-                // visually mask low-elevation parts of the real landscape.
                 floor.SetActive(false);
                 importedTerrain = mapRoot.GetComponentInChildren<Terrain>();
             }
@@ -62,9 +58,8 @@ namespace Citygame.Editor
             float spawnHeight = 1.05f;
             if (importedTerrain != null)
             {
-                Vector3 spawnPoint = new Vector3(0f, 0f, 0f);
-                spawnHeight = importedTerrain.SampleHeight(spawnPoint) +
-                    importedTerrain.transform.position.y + 1.05f;
+                Vector3 spawnPoint = Vector3.zero;
+                spawnHeight = importedTerrain.SampleHeight(spawnPoint) + importedTerrain.transform.position.y + 1.05f;
             }
             player.transform.position = new Vector3(0f, spawnHeight, 0f);
             Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
@@ -104,21 +99,22 @@ namespace Citygame.Editor
             gameSystems.AddComponent<CitygameRuntime>();
             gameSystems.AddComponent<CitygameMissionDirector>();
             gameSystems.AddComponent<CitygameMobileGraphics>();
-            gameSystems.AddComponent<LagosWeatherSystem>();
+            if (activeRegion.countryCode == "NG")
+                gameSystems.AddComponent<LagosWeatherSystem>();
+            else
+                Debug.Log("No Nigeria-specific weather component attached to " + activeRegion.displayName + "; its regional climate implementation is pending.");
+
             if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
             const string scenePath = "Assets/Scenes/CitygameFoundation.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
 
-            // Keep the generated playable scene in the Unity player build list.
-            // Preserve any additional scenes already configured by the project.
             List<EditorBuildSettingsScene> buildScenes = new List<EditorBuildSettingsScene>(
                 EditorBuildSettings.scenes ?? new EditorBuildSettingsScene[0]);
             bool sceneRegistered = false;
             for (int i = 0; i < buildScenes.Count; i++)
             {
-                if (buildScenes[i].path != scenePath)
-                    continue;
+                if (buildScenes[i].path != scenePath) continue;
                 buildScenes[i] = new EditorBuildSettingsScene(scenePath, true);
                 sceneRegistered = true;
                 break;
@@ -128,7 +124,7 @@ namespace Citygame.Editor
             EditorBuildSettings.scenes = buildScenes.ToArray();
             AssetDatabase.SaveAssets();
             Selection.activeGameObject = player;
-            Debug.Log("Citygame scene generated with touch controls, business systems, local save and dynamic day/night lighting.");
+            Debug.Log("REALMWIDE foundation scene generated for " + activeRegion.displayName + " with shared gameplay systems.");
         }
     }
 }
