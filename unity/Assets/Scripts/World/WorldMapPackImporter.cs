@@ -312,6 +312,8 @@ namespace Citygame.World
                             ? feature.elevations[i] : TerrainHeightAt(root, terrain, a.x, a.y);
                         float yB = feature.elevations != null && feature.elevations.Length == count
                             ? feature.elevations[i + 1] : TerrainHeightAt(root, terrain, b.x, b.y);
+                        if (walkVertices.Count + 24 > maxChunkVertices)
+                            flushWalk();
                         AddSidewalkSegment(walkVertices, walkTriangles, a, b, side,
                             halfWidth, yA + 0.035f, yB + 0.035f);
                         AddSidewalkSegment(walkVertices, walkTriangles, a, b, -side,
