@@ -25,6 +25,7 @@ test('world map importer retains DEM validation and collider generation', () => 
   assert.match(importer, /TryBuildTerrain\(root, doc\.terrain\)/);
   assert.match(importer, /Terrain\.CreateTerrainGameObject\(terrainData\)/);
   assert.match(importer, /TerrainCollider/);
+  assert.match(importer, /source\.baseElevation/);
 });
 
 test('Unity scene uses imported map geometry before the documented fallback', () => {
@@ -32,4 +33,3 @@ test('Unity scene uses imported map geometry before the documented fallback', ()
   assert.match(setup, /if \(!realLagosLoaded\)/);
   assert.match(setup, /LagosBlockGenerator\.Build/);
 });
-\n  assert.match(importer, /source\\.baseElevation/);
