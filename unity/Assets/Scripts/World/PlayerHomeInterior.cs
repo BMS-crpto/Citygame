@@ -35,7 +35,6 @@ namespace Citygame.World
             Cube(root.transform, "Bedroom bed base", new Vector3(4.7f, 0.35f, 3.9f), new Vector3(4.1f, 0.55f, 3.1f), wood);
             Cube(root.transform, "Bedroom mattress", new Vector3(4.7f, 0.72f, 3.9f), new Vector3(3.9f, 0.25f, 2.9f), white);
             Cube(root.transform, "Bedroom headboard", new Vector3(4.7f, 1.2f, 5.45f), new Vector3(4.2f, 1.3f, 0.18f), wood);
-            Cube(root.transform, "Bedroom wardrobe", new Vector3(8.6f, 1.2f, 1f), new Vector3(1.4f, 2.4f, 2.1f), wood);
             Cube(root.transform, "Kitchen counter", new Vector3(-3.8f, 0.65f, -5.2f), new Vector3(5.5f, 1.3f, 1f), wood);
             Cube(root.transform, "Kitchen sink", new Vector3(-2.2f, 1.34f, -5.2f), new Vector3(1.1f, 0.08f, 0.65f), dark);
             Cube(root.transform, "Kitchen refrigerator", new Vector3(-8.7f, 1.15f, -5.1f), new Vector3(1.5f, 2.3f, 1.5f), white);
@@ -52,6 +51,8 @@ namespace Citygame.World
             Cube(root.transform, "Garage tool cabinet", new Vector3(17.2f, 1.2f, -0.2f), new Vector3(0.8f, 2.4f, 1f), fabric);
             Cube(root.transform, "Garage parking line left", new Vector3(11.2f, 0.08f, -1.4f), new Vector3(0.07f, 0.025f, 6.2f), white);
             Cube(root.transform, "Garage parking line right", new Vector3(16.8f, 0.08f, -1.4f), new Vector3(0.07f, 0.025f, 6.2f), white);
+
+            CitygameInteriorAssetDressing.DressHome(root.transform);
 
             Light light = new GameObject("Home ceiling light").AddComponent<Light>();
             light.transform.SetParent(root.transform, false);

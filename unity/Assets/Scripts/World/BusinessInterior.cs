@@ -96,11 +96,11 @@ namespace Citygame.World
                     new Vector3(0.08f, 0.55f, 0.08f), accent);
 
             CitygameInteriorAssetDressing.Dress(root.transform, spot.Category);
-            SpawnInteriorNpcs(root.transform, npcCount);
+            SpawnInteriorNpcs(root.transform, npcCount, spot);
             return interior;
         }
 
-        private static void SpawnInteriorNpcs(Transform root, int count)
+        private static void SpawnInteriorNpcs(Transform root, int count, BusinessSpot spot)
         {
             for (int i = 0; i < count; i++)
             {
@@ -109,7 +109,7 @@ namespace Citygame.World
                 npc.transform.SetParent(root, false);
                 npc.transform.localPosition = new Vector3(-3.5f + (i % 3) * 3.5f, 0f, -2.2f + (i / 3) * 2.4f);
                 npc.AddComponent<InteriorNpc>();
-                npc.AddComponent<InteriorNpcConversation>().Configure(i == 0);
+                npc.AddComponent<InteriorNpcConversation>().Configure(i == 0, spot.BusinessName, spot.Category.ToString());
 
                 // Use the same varied citizen generator as the outdoor population.
                 // A child visual keeps the NPC navigation root at floor level.

@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Download one bounded Lagos OSM extract as GeoJSON for the Unity converter.
+"""Download a bounded Lagos OSM road and natural-feature extract for Unity.
 
 Default coverage is the first Lagos Island–Ikoyi–Victoria Island–western Lekki
 playable region. Keep extracts focused; do not repeatedly hammer public Overpass.
 """
-import json, sys, urllib.parse, urllib.request
+import json, os, sys, urllib.parse, urllib.request
 from pathlib import Path
 
-ENDPOINT = "https://overpass-api.de/api/interpreter"
+DEFAULT_ENDPOINTS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+)
 DEFAULT_BBOX = (6.42, 3.30, 6.55, 3.50)  # south, west, north, east
 
 
@@ -65,7 +68,6 @@ def main():
     query = f'''[out:json][timeout:180];
 (
   way["highway"]({bbox});
-  way["building"]({bbox});
   way["natural"="water"]({bbox});
   way["natural"="coastline"]({bbox});
   way["waterway"]({bbox});
@@ -73,14 +75,22 @@ def main():
   way["landuse"~"grass|recreation_ground"]({bbox});
 );
 out body geom;'''
-    request = urllib.request.Request(
-        ENDPOINT, data=urllib.parse.urlencode({"data": query}).encode(),
-        headers={"User-Agent": "Citygame-Lagos-Map-Importer/1.0 (OSM data export)"})
-    try:
-        with urllib.request.urlopen(request, timeout=240) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-    except Exception as exc:
-        raise SystemExit(f"OSM download failed: {exc}. Try again later or use a Geofabrik extract.")
+    endpoints = [value.strip() for value in os.environ.get(
+        "OSM_OVERPASS_ENDPOINTS", ",".join(DEFAULT_ENDPOINTS)).split(",") if value.strip()]
+    failures = []
+    payload = None
+    for endpoint in endpoints:
+        request = urllib.request.Request(
+            endpoint, data=urllib.parse.urlencode({"data": query}).encode(),
+            headers={"User-Agent": "Citygame-Lagos-Map-Importer/1.0 (OSM data export)"})
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            break
+        except Exception as exc:
+            failures.append(f"{endpoint}: {exc}")
+    if payload is None:
+        raise SystemExit("All Overpass endpoints failed: " + " | ".join(failures))
 
     features = features_from_payload(payload)
     if not features:

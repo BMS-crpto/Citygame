@@ -24,6 +24,13 @@ namespace Citygame.Game
             public long totalEarned;
         }
 
+        [Serializable] private class OwnedVehicle
+        {
+            public string modelName;
+            public int styleIndex;
+            public Color paint;
+        }
+
         [Serializable] private class SocialPost
         {
             public string author = "You";
@@ -64,6 +71,9 @@ namespace Citygame.Game
             public Vector3 playerPosition;
             public Vector3 playerEulerAngles;
             public List<OwnedBusiness> businesses = new List<OwnedBusiness>();
+            public List<OwnedVehicle> ownedVehicles = new List<OwnedVehicle>();
+            public List<string> ownedPhones = new List<string>();
+            public string equippedPhone = "City Basic";
             public List<SocialPost> posts = new List<SocialPost>();
             public List<string> purchasedItems = new List<string>();
         }
@@ -89,6 +99,7 @@ namespace Citygame.Game
         private VehicleGarage[] cityGarages = Array.Empty<VehicleGarage>();
         private PetrolStation[] cityPetrolStations = Array.Empty<PetrolStation>();
         private bool garageOpen;
+        private bool ownedVehiclesRestored;
         private bool petrolStationOpen;
         private bool garageShopOpen;
         private int garagePaintIndex;
@@ -106,6 +117,7 @@ namespace Citygame.Game
         private Vector3 homeReturnPosition;
         private PlayerHomeInterior activePlayerHomeInterior;
         private PlayerHomePortal nearbyPlayerHome;
+        private PlayerHomePortal activePlayerHomePortal;
         private PlayerHomePortal[] cityPlayerHomes = Array.Empty<PlayerHomePortal>();
         private bool shopMenuOpen;
         private BusinessSpot activeBusinessSpot;
@@ -144,6 +156,9 @@ namespace Citygame.Game
                 float distance = Vector3.Distance(playerPosition, spot.transform.position);
                 if (distance < best) { best = distance; nearby = spot; }
             }
+
+            if (!ownedVehiclesRestored && save.ownedVehicles != null)
+                RestoreOwnedVehicles();
 
             needsClock += Time.deltaTime;
             if (needsClock >= 60f)
@@ -402,19 +417,20 @@ namespace Citygame.Game
                     }
                     else
                     {
-                        GUI.Label(new Rect(panel.x + 12f, panel.y + 48f, panel.width - 24f, 34f),
-                            "Condition " + Mathf.RoundToInt(serviceCar.ConditionPercent) + "% · Fuel " + Mathf.RoundToInt(serviceCar.FuelPercent) + "%");
-                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 88f, panel.width - 24f, 42f), "REPAIR · ₦25,000"))
+                        GUI.Label(new Rect(panel.x + 12f, panel.y + 48f, panel.width - 24f, 44f),
+                            "Body " + Mathf.RoundToInt(serviceCar.ConditionPercent) + "% · Fuel " +
+                            Mathf.RoundToInt(serviceCar.FuelPercent) + "%\n" + serviceCar.MechanicalStatus);
+                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 98f, panel.width - 24f, 42f), "REPAIR · ₦25,000"))
                         {
                             if (save.cash < 25000) notice = "Not enough cash for repairs.";
                             else { save.cash -= 25000; serviceCar.Repair(); Save(); notice = "Vehicle repaired at Lagos Motor Works."; }
                         }
-                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 136f, panel.width - 24f, 42f), "REFUEL · ₦8,000"))
+                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 146f, panel.width - 24f, 42f), "REFUEL · ₦8,000"))
                         {
                             if (save.cash < 8000) notice = "Not enough cash to refuel.";
                             else { save.cash -= 8000; serviceCar.Refuel(); Save(); notice = "Fuel tank refilled."; }
                         }
-                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 184f, panel.width - 24f, 42f), "CUSTOM PAINT · ₦12,000"))
+                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 194f, panel.width - 24f, 42f), "CUSTOM PAINT · ₦12,000"))
                         {
                             if (save.cash < 12000) notice = "Not enough cash for custom paint.";
                             else
@@ -445,12 +461,12 @@ namespace Citygame.Game
             if (!menuOpen) return;
 
             // iPhone-inspired device shell and screen. Apps open inside the phone rather than below it.
-            GUI.color = new Color(0.025f, 0.03f, 0.045f, 0.98f);
+            GUI.color = PhoneFrameColor(save.equippedPhone);
             GUI.Box(new Rect(phoneX, phoneY, phoneWidth, phoneHeight), GUIContent.none);
             GUI.color = Color.white;
             float inset = Mathf.Max(7f, phoneWidth * 0.025f);
             Rect screen = new Rect(phoneX + inset, phoneY + inset, phoneWidth - inset * 2f, phoneHeight - inset * 2f);
-            GUI.color = activePhoneApp == "Home" ? new Color(0.12f, 0.2f, 0.34f) : new Color(0.92f, 0.94f, 0.97f);
+            GUI.color = activePhoneApp == "Home" ? PhoneAccentColor(save.equippedPhone) : PhoneScreenColor(save.equippedPhone);
             GUI.Box(screen, GUIContent.none);
             GUI.color = activePhoneApp == "Home" ? Color.white : new Color(0.08f, 0.1f, 0.14f);
             float topBar = 34f;
@@ -464,10 +480,10 @@ namespace Citygame.Game
             {
                 GUI.color = Color.white;
                 GUI.Label(new Rect(appArea.x + 12f, appArea.y + 8f, appArea.width - 24f, 52f),
-                    "Lagos Life\n₦" + save.cash.ToString("N0") + "  •  " + save.businesses.Count + " companies");
+                    "REALMWIDE · " + save.equippedPhone + "\n₦" + save.cash.ToString("N0") + "  •  " + save.businesses.Count + " companies");
                 GUI.color = Color.white;
-                string[] names = { "Business", "Map", "Social", "Wallet", "Jobs", "Activities", "Settings", "Cars", "Profile" };
-                string[] glyphs = { "🏢", "🗺", "💬", "₦", "💼", "🎯", "⚙", "🚗", "👤" };
+                string[] names = { "Business", "Map", "Social", "Wallet", "Jobs", "Activities", "Settings", "Cars", "Profile", "Phones" };
+                string[] glyphs = { "🏢", "🗺", "💬", "₦", "💼", "🎯", "⚙", "🚗", "👤", "📱" };
                 int cols = portrait ? 3 : 3;
                 float gap = 8f, cellW = (appArea.width - gap * (cols - 1)) / cols;
                 float cellH = Mathf.Min(92f, appArea.height * 0.19f);
@@ -566,6 +582,31 @@ namespace Citygame.Game
                 {
                     GUI.Label(new Rect(x, y, w, 48f), "AVAILABLE BALANCE\n₦" + save.cash.ToString("N0")); y += 58f;
                     GUI.Label(new Rect(x, y, w, 42f), "Local prototype wallet. Your balance and company earnings save on this device.");
+                }
+                else if (activePhoneApp == "Phones")
+                {
+                    GUI.Label(new Rect(x, y, w, 44f), "PHONE MARKETPLACE · OWN AND SWITCH DEVICES"); y += 48f;
+                    GUI.Label(new Rect(x, y, w, 44f), "Equipped: " + save.equippedPhone + "\nOwned: " + (save.ownedPhones != null ? save.ownedPhones.Count : 0)); y += 50f;
+                    string[] models = { "Tecno Spark", "Tecno Camon", "Tecno Phantom", "Infinix Smart", "Infinix Note", "Infinix Zero", "itel A Series", "Samsung Galaxy A", "Samsung Galaxy S", "Apple iPhone SE", "Apple iPhone", "Apple iPhone Pro", "Xiaomi Redmi", "Xiaomi", "OPPO Reno", "Vivo V Series" };
+                    long[] prices = { 45000, 85000, 240000, 40000, 90000, 230000, 30000, 95000, 320000, 180000, 380000, 650000, 70000, 220000, 180000, 210000 };
+                    for (int i = 0; i < models.Length; i++)
+                    {
+                        string model = models[i]; long price = prices[i];
+                        bool owned = save.ownedPhones != null && save.ownedPhones.Contains(model);
+                        GUI.Label(new Rect(x + 4f, y, w * 0.55f, 42f), model + "\n₦" + price.ToString("N0"));
+                        if (owned)
+                        {
+                            if (GUI.Button(new Rect(x + w * 0.59f, y + 3f, w * 0.4f, 36f), save.equippedPhone == model ? "EQUIPPED" : "EQUIP"))
+                            { save.equippedPhone = model; Save(); notice = "Phone switched to " + model + "."; }
+                        }
+                        else if (GUI.Button(new Rect(x + w * 0.59f, y + 3f, w * 0.4f, 36f), "BUY"))
+                        {
+                            if (save.cash < price) notice = "Not enough cash to buy " + model + ".";
+                            else { save.cash -= price; if (save.ownedPhones == null) save.ownedPhones = new List<string>(); save.ownedPhones.Add(model); save.equippedPhone = model; Save(); notice = model + " purchased and equipped."; }
+                        }
+                        y += 46f;
+                    }
+                    GUI.Label(new Rect(x, y, w, 42f), "Prices are virtual game currency. Brand/model names are catalogue labels; cosmetics can be expanded later.");
                 }
                 else if (activePhoneApp == "Map")
                 {
@@ -767,10 +808,66 @@ namespace Citygame.Game
             RideableCar purchased = LagosBlockGenerator.SpawnPurchasedVehicle(spawn, modelName, styleIndex, paint);
             if (purchased == null) { notice = "Vehicle purchase could not be completed."; return; }
             save.cash -= price;
+            if (save.ownedVehicles == null) save.ownedVehicles = new List<OwnedVehicle>();
+            save.ownedVehicles.Add(new OwnedVehicle
+            {
+                modelName = modelName,
+                styleIndex = styleIndex,
+                paint = paint
+            });
             Save();
             garageShopOpen = false;
-            notice = modelName + " purchased. Your vehicle is ready at Lagos Motor Works.";
+            notice = modelName + " purchased and added to your saved vehicle collection.";
             RefreshCityObjects();
+        }
+
+        private void RestoreOwnedVehicles()
+        {
+            ownedVehiclesRestored = true;
+            if (save.ownedVehicles == null || save.ownedVehicles.Count == 0) return;
+
+            Vector3 anchor = motor != null ? motor.transform.position : transform.position;
+            if (cityPlayerHomes != null && cityPlayerHomes.Length > 0 && cityPlayerHomes[0] != null)
+                anchor = cityPlayerHomes[0].transform.position;
+
+            for (int i = 0; i < save.ownedVehicles.Count; i++)
+            {
+                OwnedVehicle owned = save.ownedVehicles[i];
+                if (owned == null || string.IsNullOrEmpty(owned.modelName)) continue;
+
+                Vector3 spawn = anchor + new Vector3(5f + (i % 3) * 4f, 0.65f, 5f + (i / 3) * 5f);
+                RideableCar restored = LagosBlockGenerator.SpawnPurchasedVehicle(
+                    spawn, owned.modelName, owned.styleIndex, owned.paint);
+                if (restored == null)
+                    Debug.LogWarning("Could not restore owned vehicle: " + owned.modelName);
+            }
+            RefreshCityObjects();
+        }
+
+        private Color PhoneAccentColor(string model)
+        {
+            if (model == null) model = "City Basic";
+            if (model.StartsWith("Tecno", StringComparison.OrdinalIgnoreCase)) return new Color(0.12f, 0.48f, 0.82f);
+            if (model.StartsWith("Infinix", StringComparison.OrdinalIgnoreCase)) return new Color(0.22f, 0.72f, 0.42f);
+            if (model.StartsWith("itel", StringComparison.OrdinalIgnoreCase)) return new Color(0.16f, 0.68f, 0.76f);
+            if (model.StartsWith("Samsung", StringComparison.OrdinalIgnoreCase)) return new Color(0.20f, 0.38f, 0.72f);
+            if (model.StartsWith("Apple", StringComparison.OrdinalIgnoreCase)) return new Color(0.38f, 0.40f, 0.48f);
+            if (model.StartsWith("Xiaomi", StringComparison.OrdinalIgnoreCase)) return new Color(0.88f, 0.38f, 0.14f);
+            if (model.StartsWith("OPPO", StringComparison.OrdinalIgnoreCase)) return new Color(0.12f, 0.62f, 0.48f);
+            if (model.StartsWith("Vivo", StringComparison.OrdinalIgnoreCase)) return new Color(0.38f, 0.26f, 0.72f);
+            return new Color(0.12f, 0.2f, 0.34f);
+        }
+
+        private Color PhoneScreenColor(string model)
+        {
+            Color accent = PhoneAccentColor(model);
+            return Color.Lerp(new Color(0.92f, 0.94f, 0.97f), accent, 0.06f);
+        }
+
+        private Color PhoneFrameColor(string model)
+        {
+            Color accent = PhoneAccentColor(model);
+            return Color.Lerp(new Color(0.025f, 0.03f, 0.045f, 0.98f), accent, 0.12f);
         }
 
         private RideableCar GetNearestStationVehicle()
@@ -827,6 +924,8 @@ namespace Citygame.Game
         {
             if (!save.ownsPlayerHome || nearbyPlayerHome == null || motor == null || interiorActive || playerHomeInteriorActive) return;
             homeReturnPosition = motor.transform.position;
+            activePlayerHomePortal = nearbyPlayerHome;
+            if (activePlayerHomePortal != null) activePlayerHomePortal.SetDoorOpen(true);
             Vector3 roomOrigin = new Vector3(0f, 0f, 800f);
             activePlayerHomeInterior = PlayerHomeInterior.Create(roomOrigin);
             CharacterController controller = motor.GetComponent<CharacterController>();
@@ -848,6 +947,8 @@ namespace Citygame.Game
             if (controller != null) controller.enabled = true;
             if (activePlayerHomeInterior != null) Destroy(activePlayerHomeInterior.gameObject);
             activePlayerHomeInterior = null;
+            if (activePlayerHomePortal != null) activePlayerHomePortal.SetDoorOpen(false);
+            activePlayerHomePortal = null;
             playerHomeInteriorActive = false;
             notice = "You are back outside your home.";
         }
@@ -1064,6 +1165,11 @@ namespace Citygame.Game
                     SaveData loaded = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
                     if (loaded != null) save = loaded;
                     if (save.businesses == null) save.businesses = new List<OwnedBusiness>();
+                    if (save.ownedVehicles == null) save.ownedVehicles = new List<OwnedVehicle>();
+                    if (save.ownedPhones == null) save.ownedPhones = new List<string>();
+                    if (!save.ownedPhones.Contains("City Basic")) save.ownedPhones.Insert(0, "City Basic");
+                    if (string.IsNullOrEmpty(save.equippedPhone) || !save.ownedPhones.Contains(save.equippedPhone))
+                        save.equippedPhone = "City Basic";
                     if (save.posts == null) save.posts = new List<SocialPost>();
                     if (save.purchasedItems == null) save.purchasedItems = new List<string>();
                     for (int i = 0; i < save.posts.Count; i++)

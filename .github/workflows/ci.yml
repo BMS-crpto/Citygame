@@ -2,7 +2,7 @@ name: Citygame checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, multiplayer-authoritative-movement, realmwide-unity-core-integration]
   pull_request:
     branches: [main]
 

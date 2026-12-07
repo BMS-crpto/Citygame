@@ -33,6 +33,9 @@ namespace Citygame.World
         private float currentSpeed;
         private float fuelPercent = 100f;
         private float conditionPercent = 100f;
+        private float engineConditionPercent = 100f;
+        private float tyreConditionPercent = 100f;
+        private float brakeConditionPercent = 100f;
         private Color originalPaint = Color.white;
         private string currentGear = "N";
         private Transform[] suspensionPivots;
@@ -52,6 +55,12 @@ namespace Citygame.World
         public float SpeedKph => Mathf.Abs(currentSpeed) * 3.6f;
         public float FuelPercent => fuelPercent;
         public float ConditionPercent => conditionPercent;
+        public float EngineConditionPercent => engineConditionPercent;
+        public float TyreConditionPercent => tyreConditionPercent;
+        public float BrakeConditionPercent => brakeConditionPercent;
+        public string MechanicalStatus => "ENGINE " + Mathf.RoundToInt(engineConditionPercent) +
+            "%  TYRES " + Mathf.RoundToInt(tyreConditionPercent) +
+            "%  BRAKES " + Mathf.RoundToInt(brakeConditionPercent) + "%";
         public string CurrentGear => currentGear;
         public bool DoorsOpen => doorController != null && doorController.IsOpen;
         private CarDoorController doorController;
@@ -77,6 +86,9 @@ namespace Citygame.World
         public void Repair()
         {
             conditionPercent = 100f;
+            engineConditionPercent = 100f;
+            tyreConditionPercent = 100f;
+            brakeConditionPercent = 100f;
             Renderer bodyRenderer = GetComponent<Renderer>();
             if (bodyRenderer != null) bodyRenderer.material.color = originalPaint;
         }
@@ -96,6 +108,9 @@ namespace Citygame.World
             float impact = Mathf.Max(collision.relativeVelocity.magnitude, Mathf.Abs(currentSpeed));
             if (impact < 5f) return;
             conditionPercent = Mathf.Max(0f, conditionPercent - (impact - 4f) * 2.2f);
+            float mechanicalDamage = Mathf.Clamp((impact - 5f) * 0.32f, 0f, 10f);
+            engineConditionPercent = Mathf.Max(0f, engineConditionPercent - mechanicalDamage);
+            tyreConditionPercent = Mathf.Max(0f, tyreConditionPercent - mechanicalDamage * 0.45f);
             Renderer bodyRenderer = GetComponent<Renderer>();
             if (bodyRenderer != null)
                 bodyRenderer.material.color = Color.Lerp(new Color(0.55f, 0.12f, 0.08f), originalPaint, conditionPercent / 100f);
@@ -203,7 +218,10 @@ namespace Citygame.World
             }
 
             if (speedDisplay != null)
-                speedDisplay.text = Mathf.RoundToInt(SpeedKph).ToString("000") + " km/h\n" + currentGear + "  |  FUEL " + Mathf.RoundToInt(fuelPercent) + "%";
+                speedDisplay.text = Mathf.RoundToInt(SpeedKph).ToString("000") + " km/h\n" +
+                    currentGear + "  |  FUEL " + Mathf.RoundToInt(fuelPercent) + "%\n" +
+                    "ENG " + Mathf.RoundToInt(engineConditionPercent) + "  TYRE " +
+                    Mathf.RoundToInt(tyreConditionPercent) + "  BRK " + Mathf.RoundToInt(brakeConditionPercent);
             UpdateSuspension();
 
             if (Input.GetKeyDown(KeyCode.E)) ExitVehicle();
@@ -241,15 +259,26 @@ namespace Citygame.World
 
             float throttle = driveInput.y;
             float steering = driveInput.x;
-            float vehiclePower = Mathf.Lerp(0.45f, 1f, conditionPercent / 100f);
+            float bodyPower = Mathf.Lerp(0.45f, 1f, conditionPercent / 100f);
+            float enginePower = Mathf.Lerp(0.35f, 1f, engineConditionPercent / 100f);
+            float tyreGrip = Mathf.Lerp(0.4f, 1f, tyreConditionPercent / 100f);
             float availableFuel = fuelPercent > 0f ? 1f : 0f;
             float speedLimit = throttle < 0f ? driveSpeed * reverseSpeedMultiplier : driveSpeed;
-            float targetSpeed = mobileBrakeInput ? 0f : throttle * speedLimit * vehiclePower * availableFuel;
-            bool brakingInput = Mathf.Abs(throttle) < 0.05f || (Mathf.Abs(currentSpeed) > 0.1f && Mathf.Sign(targetSpeed) != Mathf.Sign(currentSpeed));
-            float rate = brakingInput ? braking : acceleration;
+            float targetSpeed = mobileBrakeInput ? 0f : throttle * speedLimit * bodyPower * enginePower * availableFuel;
+            bool brakingInput = mobileBrakeInput || Mathf.Abs(throttle) < 0.05f ||
+                (Mathf.Abs(currentSpeed) > 0.1f && Mathf.Sign(targetSpeed) != Mathf.Sign(currentSpeed));
+            float brakePower = Mathf.Lerp(0.35f, 1f, brakeConditionPercent / 100f);
+            float rate = brakingInput ? braking * brakePower : acceleration;
             currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * Time.fixedDeltaTime);
             if (Mathf.Abs(currentSpeed) > 0.1f)
-                fuelPercent = Mathf.Max(0f, fuelPercent - Mathf.Abs(currentSpeed) * Time.fixedDeltaTime * 0.0018f);
+            {
+                float distance = Mathf.Abs(currentSpeed) * Time.fixedDeltaTime;
+                fuelPercent = Mathf.Max(0f, fuelPercent - distance * 0.0018f);
+                engineConditionPercent = Mathf.Max(0f, engineConditionPercent - distance * 0.000012f);
+                tyreConditionPercent = Mathf.Max(0f, tyreConditionPercent - distance * 0.000045f * (1f + Mathf.Abs(steering) * 0.25f));
+            }
+            if (mobileBrakeInput && Mathf.Abs(currentSpeed) > 0.5f)
+                brakeConditionPercent = Mathf.Max(0f, brakeConditionPercent - Time.fixedDeltaTime * 0.0015f);
             if (fuelPercent <= 0f) currentSpeed = Mathf.MoveTowards(currentSpeed, 0f, braking * Time.fixedDeltaTime);
             currentGear = throttle < -0.08f ? "R" : (throttle > 0.08f || Mathf.Abs(currentSpeed) > 0.1f ? "D" : "N");
             if (Mathf.Abs(currentSpeed) < 0.025f) currentSpeed = 0f;
@@ -257,7 +286,8 @@ namespace Citygame.World
             float speedMagnitude = Mathf.Abs(currentSpeed);
             float steeringFactor = Mathf.Clamp01(speedMagnitude / 2.5f);
             float lowSpeedBoost = 1f + lowSpeedSteeringBoost * (1f - steeringFactor);
-            float steeringFactorWithResponse = steeringFactor * lowSpeedBoost * Mathf.Max(0.1f, steeringResponse / 5f);
+            float steeringFactorWithResponse = steeringFactor * lowSpeedBoost *
+                Mathf.Max(0.1f, steeringResponse / 5f) * tyreGrip;
             float yaw = -steering * turnSpeed * steeringFactorWithResponse * Mathf.Sign(currentSpeed == 0f ? 1f : currentSpeed) * Time.fixedDeltaTime;
             Quaternion nextRotation = body != null ? body.rotation * Quaternion.Euler(0f, yaw, 0f) : transform.rotation * Quaternion.Euler(0f, yaw, 0f);
             Vector3 nextPosition = transform.position + transform.right * currentSpeed * Time.fixedDeltaTime;

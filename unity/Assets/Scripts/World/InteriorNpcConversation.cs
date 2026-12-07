@@ -15,10 +15,14 @@ namespace Citygame.World
         private bool conversationOpen;
         private string dialogue = "";
         private InteriorNpc ambientMovement;
+        private string businessName = "this business";
+        private string businessCategory = "";
 
-        public void Configure(bool isStaff)
+        public void Configure(bool isStaff, string name, string category)
         {
             staffMember = isStaff;
+            businessName = string.IsNullOrWhiteSpace(name) ? "this business" : name;
+            businessCategory = category ?? "";
         }
 
         private void Update()
@@ -88,13 +92,37 @@ namespace Citygame.World
         {
             if (staffMember)
             {
-                string[] lines =
+                string[] lines;
+                switch (businessCategory)
                 {
-                    "Welcome in! Let me know what service you need.",
-                    "We are open for business. Have a look around.",
-                    "Thanks for visiting. Our team is here to help.",
-                    "You can manage your own company from the Business app."
-                };
+                    case "Barbershop":
+                        lines = new[] { "Welcome to " + businessName + ". Would you like a haircut today?", "Our barber chairs are ready. Take a look around.", "You can register and manage your own shop from the Business app." };
+                        break;
+                    case "FashionStore":
+                        lines = new[] { "Welcome to " + businessName + ". Feel free to browse the clothing racks.", "We have different styles on display today.", "You can manage your own fashion business from the Business app." };
+                        break;
+                    case "Restaurant":
+                        lines = new[] { "Welcome to " + businessName + ". Find a table and make yourself comfortable.", "Our kitchen team is getting things ready.", "You can run your own restaurant through the Business app." };
+                        break;
+                    case "Supermarket":
+                        lines = new[] { "Welcome to " + businessName + ". The shelves are ready for browsing.", "You can find everyday items along the aisles.", "You can register and manage a store using the Business app." };
+                        break;
+                    case "CarWash":
+                        lines = new[] { "Welcome to " + businessName + ". We are ready to help with your car.", "Please bring your vehicle into the wash bay.", "You can manage your own car wash from the Business app." };
+                        break;
+                    case "Lounge":
+                        lines = new[] { "Welcome to " + businessName + ". Make yourself comfortable.", "Our lounge is open for visitors.", "You can run your own lounge using the Business app." };
+                        break;
+                    case "Pharmacy":
+                        lines = new[] { "Welcome to " + businessName + ". Tell us what everyday health item you need.", "A staff member can help you find the right shelf.", "You can manage your own store from the Business app." };
+                        break;
+                    case "Technology":
+                        lines = new[] { "Welcome to " + businessName + ". Take a look at our device displays.", "Ask our team if you need help with a product.", "You can register your own tech shop through the Business app." };
+                        break;
+                    default:
+                        lines = new[] { "Welcome to " + businessName + ". How can we help?", "Thanks for visiting. Our team is here to help.", "You can manage your own company from the Business app." };
+                        break;
+                }
                 return lines[Random.Range(0, lines.Length)];
             }
 

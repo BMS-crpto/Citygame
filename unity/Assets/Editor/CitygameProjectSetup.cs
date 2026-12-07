@@ -15,39 +15,53 @@ namespace Citygame.Editor
         public static void CreateFoundationScene()
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            floor.name = "Lagos Greybox Ground";
-            floor.transform.localScale = new Vector3(40f, 1f, 40f);
-            // Prefer imported, coordinate-accurate OpenStreetMap geometry. The
-            // procedural block remains only as a clearly logged fallback until
-            // the project owner supplies a licensed/exported Lagos GeoJSON extract.
-            GameObject mapRoot = new GameObject("Lagos Map Root");
-            bool realLagosLoaded = LagosRealMapImporter.TryBuild(mapRoot.transform);
-            if (realLagosLoaded)
+            WorldRegionDefinition activeRegion;
+            if (!WorldRegionCatalog.TryLoadActive(out activeRegion) ||
+                !WorldRegionCatalog.IsLaunchRegion(activeRegion))
             {
-                // The imported map spans kilometres; enlarge the base ground so
-                // untagged parcels remain walkable while roads/buildings keep OSM geometry.
-                floor.transform.localScale = new Vector3(1500f, 1f, 1500f);
+                Debug.LogWarning("Active region is unavailable, invalid, or not in the three-country launch catalog. Using the documented Nigeria starter profile.");
+                activeRegion = WorldRegionCatalog.LagosFallback();
             }
-            if (!realLagosLoaded)
+
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor.name = activeRegion.displayName + " Fallback Ground";
+            floor.transform.localScale = new Vector3(40f, 1f, 40f);
+            GameObject mapRoot = new GameObject(activeRegion.displayName + " World Map Root");
+            bool realRegionLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, activeRegion.mapResourcePath, activeRegion.countryCode, activeRegion.regionId, activeRegion.roadProfileId, activeRegion.architectureProfileId);
+            Terrain importedTerrain = null;
+            if (realRegionLoaded)
             {
-                string[] districtNames = { "Ikeja", "Yaba", "Surulere", "Agege", "Central Lagos", "Lekki", "Ojota", "Victoria Island", "Apapa" };
-                int districtIndex = 0;
-                for (int z = -1; z <= 1; z++)
+                floor.SetActive(false);
+                importedTerrain = mapRoot.GetComponentInChildren<Terrain>();
+            }
+            if (!realRegionLoaded)
+            {
+                if (activeRegion.countryCode == "NG")
                 {
-                    for (int x = -1; x <= 1; x++)
+                    string[] districtNames = { "Ikeja", "Yaba", "Surulere", "Agege", "Central Lagos", "Lekki", "Ojota", "Victoria Island", "Apapa" };
+                    int districtIndex = 0;
+                    for (int z = -1; z <= 1; z++)
                     {
-                        GameObject districtRoot = new GameObject(districtNames[districtIndex] + " District (fallback greybox)");
-                        LagosBlockGenerator.Build(districtRoot.transform, new Vector3(x * 68f, 0f, z * 54f), districtNames[districtIndex]);
-                        districtIndex++;
+                        for (int x = -1; x <= 1; x++)
+                        {
+                            GameObject districtRoot = new GameObject(districtNames[districtIndex] + " District (fallback greybox)");
+                            LagosBlockGenerator.Build(districtRoot.transform, new Vector3(x * 68f, 0f, z * 54f), districtNames[districtIndex]);
+                            districtIndex++;
+                        }
                     }
                 }
-                Debug.LogWarning("Real Lagos map data is not installed. Add Assets/Resources/LagosMapData.json generated from an OSM GeoJSON extract, then recreate the scene.");
+                Debug.LogWarning("Map pack for " + activeRegion.displayName + " (" + activeRegion.countryCode + ") is not installed at Resources/" + activeRegion.mapResourcePath + ". No foreign-region Lagos fallback will be generated.");
             }
 
             GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             player.name = "Player";
-            player.transform.position = new Vector3(0f, 1.05f, 0f);
+            float spawnHeight = 1.05f;
+            if (importedTerrain != null)
+            {
+                Vector3 spawnPoint = Vector3.zero;
+                spawnHeight = importedTerrain.SampleHeight(spawnPoint) + importedTerrain.transform.position.y + 1.05f;
+            }
+            player.transform.position = new Vector3(0f, spawnHeight, 0f);
             Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
             CharacterController controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f;
@@ -59,6 +73,7 @@ namespace Citygame.Editor
             playerVisual.transform.localPosition = new Vector3(0f, -1f, 0f);
             playerVisual.AddComponent<ProceduralCitizenVisual>();
             playerVisual.AddComponent<CitygameCharacterAssetBinder>();
+            playerVisual.AddComponent<CitygamePlayerCharacterProfile>();
             player.AddComponent<ThirdPersonMotor>();
             player.AddComponent<MissionAbilityController>();
 
@@ -85,21 +100,22 @@ namespace Citygame.Editor
             gameSystems.AddComponent<CitygameRuntime>();
             gameSystems.AddComponent<CitygameMissionDirector>();
             gameSystems.AddComponent<CitygameMobileGraphics>();
-            gameSystems.AddComponent<LagosWeatherSystem>();
+            if (activeRegion.countryCode == "NG")
+                gameSystems.AddComponent<LagosWeatherSystem>();
+            else
+                Debug.Log("No Nigeria-specific weather component attached to " + activeRegion.displayName + "; its regional climate implementation is pending.");
+
             if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
                 AssetDatabase.CreateFolder("Assets", "Scenes");
             const string scenePath = "Assets/Scenes/CitygameFoundation.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
 
-            // Keep the generated playable scene in the Unity player build list.
-            // Preserve any additional scenes already configured by the project.
             List<EditorBuildSettingsScene> buildScenes = new List<EditorBuildSettingsScene>(
                 EditorBuildSettings.scenes ?? new EditorBuildSettingsScene[0]);
             bool sceneRegistered = false;
             for (int i = 0; i < buildScenes.Count; i++)
             {
-                if (buildScenes[i].path != scenePath)
-                    continue;
+                if (buildScenes[i].path != scenePath) continue;
                 buildScenes[i] = new EditorBuildSettingsScene(scenePath, true);
                 sceneRegistered = true;
                 break;
@@ -109,7 +125,7 @@ namespace Citygame.Editor
             EditorBuildSettings.scenes = buildScenes.ToArray();
             AssetDatabase.SaveAssets();
             Selection.activeGameObject = player;
-            Debug.Log("Citygame scene generated with touch controls, business systems, local save and dynamic day/night lighting.");
+            Debug.Log("REALMWIDE foundation scene generated for " + activeRegion.displayName + " with shared gameplay systems.");
         }
     }
 }

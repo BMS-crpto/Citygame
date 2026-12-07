@@ -1,0 +1,133 @@
+name: Acquire Lagos Copernicus DEM
+
+concurrency:
+  group: acquire-lagos-dem-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [realmwide-unity-core-integration]
+    paths:
+      - "tools/download_copernicus_lagos_dem.py"
+      - "tools/prepare_lagos_dem.py"
+      - "tools/build-lagos-unity-map-pack.js"
+      - "tools/download_lagos_osm.py"
+      - "tools/convert_lagos_osm.py"
+      - "unity/Assets/Scripts/World/WorldMapPackImporter.cs"
+      - "unity/Assets/Editor/CitygameProjectSetup.cs"
+      - ".github/workflows/acquire-lagos-dem.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out terrain pipeline
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download official Copernicus GLO-90 tile
+        run: |
+          python tools/download_copernicus_lagos_dem.py --output data/dem/lagos-glo90.tif
+
+      - name: Validate GeoTIFF and Lagos coverage
+        run: |
+          python -m pip install --disable-pip-version-check rasterio numpy
+          python - <<'PY'
+          import json
+          import rasterio
+          from rasterio.warp import transform_bounds
+
+          path = "data/dem/lagos-glo90.tif"
+          with rasterio.open(path) as ds:
+              if ds.crs is None:
+                  raise SystemExit("DEM has no CRS")
+              bounds = transform_bounds(ds.crs, "EPSG:4326", *ds.bounds, densify_pts=21)
+              west, south, east, north = bounds
+              target = (3.30, 6.42, 3.50, 6.55)
+              if east <= target[0] or west >= target[2] or north <= target[1] or south >= target[3]:
+                  raise SystemExit(f"DEM does not intersect Lagos core bbox: {bounds}")
+              report = {
+                  "driver": ds.driver,
+                  "crs": ds.crs.to_string(),
+                  "width": ds.width,
+                  "height": ds.height,
+                  "bounds_epsg4326": bounds,
+                  "nodata": ds.nodata,
+                  "dtype": ds.dtypes[0],
+                  "target_bbox_intersects": True
+              }
+              print(json.dumps(report, indent=2))
+              with open("data/dem/lagos-glo90.validation.json", "w", encoding="utf-8") as f:
+                  json.dump(report, f, indent=2)
+          PY
+
+      - name: Prepare Unity heightmap on the exact Lagos world grid
+        run: |
+          python tools/prepare_lagos_dem.py data/dem/lagos-glo90.tif data/dem/lagos-heightmap.pgm --resolution 513
+          node - <<'JS'
+          const fs = require('node:fs');
+          const pgm = fs.readFileSync('data/dem/lagos-heightmap.pgm');
+          const header = Buffer.from('P5\n513 513\n65535\n', 'ascii');
+          if (!pgm.subarray(0, header.length).equals(header)) throw new Error('Invalid PGM header or dimensions');
+          if (pgm.length !== header.length + 513 * 513 * 2) throw new Error('Heightmap payload length is invalid');
+          const meta = JSON.parse(fs.readFileSync('data/dem/lagos-heightmap.pgm.metadata.json', 'utf8'));
+          if (meta.resolution !== 513 || meta.sample_count !== 513 * 513) throw new Error('Unexpected heightmap metadata');
+          console.log(JSON.stringify(meta, null, 2));
+          JS
+
+      - name: Download and convert aligned OpenStreetMap features
+        run: |
+          mkdir -p data/osm
+          python tools/download_lagos_osm.py data/osm/lagos.geojson
+          python tools/convert_lagos_osm.py data/osm/lagos.geojson data/osm/OSMMapData.json
+
+      - name: Build Unity LagosMapData terrain and road resource
+        run: |
+          node tools/build-lagos-unity-map-pack.js data/dem/lagos-heightmap.pgm unity/Assets/Resources/LagosMapData.json data/dem/lagos-heightmap.pgm.metadata.json data/osm/OSMMapData.json
+          node - <<'JS'
+          const fs = require('node:fs');
+          const doc = JSON.parse(fs.readFileSync('unity/Assets/Resources/LagosMapData.json', 'utf8'));
+          if (!doc.terrain || doc.terrain.resolution !== 513 || doc.terrain.heights.length !== 513 * 513)
+            throw new Error('Unity map resource failed terrain schema validation');
+          if (!doc.features || !doc.features.some(feature => feature.kind === 'road'))
+            throw new Error('Unity map resource contains no OSM road geometry');
+          const counts = doc.features.reduce((out, feature) => { out[feature.kind] = (out[feature.kind] || 0) + 1; return out; }, {});
+          console.log(JSON.stringify({ terrainResolution: doc.terrain.resolution, featureCounts: counts }, null, 2));
+          JS
+
+      - name: Commit generated Unity terrain resource
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add unity/Assets/Resources/LagosMapData.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Copernicus Lagos DEM Unity terrain resource"
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          else
+            echo "Unity terrain resource is already current."
+          fi
+
+      - name: Publish source DEM and prepared heightmap
+        uses: actions/upload-artifact@v4
+        with:
+          name: lagos-copernicus-glo90-dem
+          path: |
+            data/dem/lagos-glo90.tif
+            data/dem/lagos-glo90.tif.source.json
+            data/dem/lagos-glo90.validation.json
+            data/dem/lagos-heightmap.pgm
+            data/dem/lagos-heightmap.pgm.metadata.json
+            unity/Assets/Resources/LagosMapData.json
+          if-no-files-found: error
+          retention-days: 14

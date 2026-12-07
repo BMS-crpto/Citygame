@@ -7,9 +7,9 @@ using UnityEngine;
 namespace Citygame.World
 {
     /// <summary>
-    /// Runtime catalogue for the GLB assets already stored in this repository.
-    /// Models are fetched only when requested, so mobile devices do not download
-    /// the entire catalogue during startup.
+    /// Runtime catalogue for GLB assets staged into Unity StreamingAssets.
+    /// Models are instantiated only when requested, avoiding a full scene-load
+    /// and GPU-memory spike when the game starts.
     /// </summary>
     public static class CitygameAssetLibrary
     {
@@ -18,18 +18,23 @@ namespace Citygame.World
             public readonly string Id;
             public readonly string File;
             public readonly float TargetHeight;
-            public readonly string Url;
-            public AssetEntry(string id, string file, float targetHeight, string url = null)
+            public AssetEntry(string id, string file, float targetHeight)
             {
                 Id = id;
                 File = file;
                 TargetHeight = targetHeight;
-                Url = url;
             }
         }
 
-        private const string RawRoot =
-            "https://raw.githubusercontent.com/BMS-crpto/Citygame/unity-android-workflow-fix/public/models/";
+        private static string BuildAssetUri(string fileName)
+        {
+            // StreamingAssets is a normal file path in the Editor, but an APK/JAR
+            // URL on Android. glTFast loads both through its URI-based loader.
+            string path = Application.streamingAssetsPath.TrimEnd('/', '\\') + "/Models/" + fileName;
+            return path.IndexOf("://", StringComparison.Ordinal) >= 0
+                ? path
+                : new Uri(path).AbsoluteUri;
+        }
 
         private static readonly Dictionary<string, AssetEntry> Entries =
             new Dictionary<string, AssetEntry>(StringComparer.OrdinalIgnoreCase)
@@ -50,11 +55,13 @@ namespace Citygame.World
                 { "vehicle_suv", new AssetEntry("vehicle_suv", "suv.glb", 1.8f) },
                 { "vehicle_okada", new AssetEntry("vehicle_okada", "okada.glb", 1.5f) },
                 { "vehicle_fire_engine", new AssetEntry("vehicle_fire_engine", "fireengine.glb", 2.8f) },
+                { "vehicle_police", new AssetEntry("vehicle_police", "police.glb", 2.2f) },
+                { "vehicle_aircraft", new AssetEntry("vehicle_aircraft", "airplane.glb", 5.5f) },
+                { "character_superhero", new AssetEntry("character_superhero", "superhero_male.glb", 1.8f) },
                 { "environment_ajah_houses", new AssetEntry("environment_ajah_houses", "ajah_houses.glb", 12f) },
                 { "environment_beach", new AssetEntry("environment_beach", "beach.glb", 8f) },
                 { "environment_highway", new AssetEntry("environment_highway", "highway.glb", 8f) },
-                { "environment_shopfront", new AssetEntry("environment_shopfront", "loja_esquina.glb", 4f,
-                    "https://raw.githubusercontent.com/BMS-crpto/Citygame/unity-android-workflow-fix/public/assets/glb/city-kit/loja_esquina.glb") },
+                { "environment_shopfront", new AssetEntry("environment_shopfront", "loja_esquina.glb", 4f) },
                 { "prop_closet", new AssetEntry("prop_closet", "closet.glb", 2f) },
                 { "prop_computer", new AssetEntry("prop_computer", "computer.glb", 0.8f) },
                 { "prop_dryer", new AssetEntry("prop_dryer", "dryer.glb", 1.2f) },
@@ -63,7 +70,8 @@ namespace Citygame.World
                 { "prop_stalls", new AssetEntry("prop_stalls", "stalls.glb", 2.8f) },
                 { "prop_suit", new AssetEntry("prop_suit", "suit.glb", 1.7f) },
                 { "prop_tshirt", new AssetEntry("prop_tshirt", "tshirt.glb", 0.8f) },
-                { "prop_bikerack", new AssetEntry("prop_bikerack", "bikerack.glb", 1.4f) }
+                { "prop_bikerack", new AssetEntry("prop_bikerack", "bikerack.glb", 1.4f) },
+                { "prop_stage", new AssetEntry("prop_stage", "stage.glb", 4f) }
             };
 
         public static bool Contains(string id) { return Entries.ContainsKey(id); }
@@ -88,7 +96,7 @@ namespace Citygame.World
             bool loaded = false;
             try
             {
-                loaded = await importer.Load(string.IsNullOrEmpty(entry.Url) ? RawRoot + entry.File : entry.Url);
+                loaded = await importer.Load(BuildAssetUri(entry.File));
                 if (!loaded)
                 {
                     Debug.LogWarning("Citygame GLB failed to load: " + entry.File);
@@ -243,47 +251,89 @@ namespace Citygame.World
         [SerializeField] private string assetId = "character_male";
         [SerializeField] private bool hideProceduralFallbackOnSuccess = true;
         private bool started;
+        private int loadRequest;
+        private Transform loadedModelRoot;
 
-        public void Configure(string modelId) { if (!string.IsNullOrEmpty(modelId)) assetId = modelId; }
+        public string AssetId => assetId;
 
-        private async void Start()
+        public void Configure(string modelId)
         {
-            if (started) return;
-            started = true;
-            ProceduralCitizenVisual fallback = GetComponent<ProceduralCitizenVisual>();
-            Transform modelRoot = new GameObject("Imported GLB Character").transform;
-            modelRoot.SetParent(transform, false);
-            bool success = await CitygameAssetLibrary.Instantiate(assetId, modelRoot, assetId);
-            if (this == null) return;
-            if (!success)
+            if (string.IsNullOrEmpty(modelId) || !CitygameAssetLibrary.Contains(modelId))
             {
-                Destroy(modelRoot.gameObject);
+                Debug.LogWarning("Unsupported REALMWIDE character model: " + modelId, this);
                 return;
             }
 
-            CitygameCharacterRigReport report = CitygameCharacterRigValidator.Inspect(modelRoot);
-            Debug.Log("[Citygame Character Validation] " + assetId + ": " + report.Summary, this);
+            if (string.Equals(assetId, modelId, StringComparison.OrdinalIgnoreCase)) return;
+            assetId = modelId;
+            if (started) LoadModel();
+        }
 
-            // Only connect an animation driver after the imported rig has passed
-            // structural checks and contains at least one usable animation clip.
+        private void Start()
+        {
+            if (started) return;
+            started = true;
+            LoadModel();
+        }
+
+        private async void LoadModel()
+        {
+            int request = ++loadRequest;
+            string requestedAsset = assetId;
+            Transform candidate = new GameObject("Imported GLB Character - " + requestedAsset).transform;
+            candidate.SetParent(transform, false);
+            bool success = await CitygameAssetLibrary.Instantiate(requestedAsset, candidate, requestedAsset);
+            if (this == null)
+            {
+                if (candidate != null) Destroy(candidate.gameObject);
+                return;
+            }
+            if (request != loadRequest)
+            {
+                if (candidate != null) Destroy(candidate.gameObject);
+                return;
+            }
+            if (!success)
+            {
+                Destroy(candidate.gameObject);
+                Debug.LogWarning("[REALMWIDE Character] Could not load " + requestedAsset +
+                    "; the current model/fallback remains active.", this);
+                return;
+            }
+
+            CitygameCharacterRigReport report = CitygameCharacterRigValidator.Inspect(candidate);
+            Debug.Log("[REALMWIDE Character Validation] " + requestedAsset + ": " + report.Summary, this);
+            if (!report.HasRenderableMesh)
+            {
+                Destroy(candidate.gameObject);
+                Debug.LogWarning("[REALMWIDE Character] Loaded asset has no renderable mesh: " + requestedAsset, this);
+                return;
+            }
+
+            Transform previous = loadedModelRoot;
+            loadedModelRoot = candidate;
             if (report.AnimationReady)
             {
-                CitygameCharacterAnimationDriver animationDriver =
+                CitygameCharacterAnimationDriver driver =
                     gameObject.GetComponent<CitygameCharacterAnimationDriver>();
-                if (animationDriver == null)
-                    animationDriver = gameObject.AddComponent<CitygameCharacterAnimationDriver>();
-                animationDriver.Bind(modelRoot);
-                if (hideProceduralFallbackOnSuccess && fallback != null)
-                    fallback.gameObject.SetActive(false);
+                if (driver == null) driver = gameObject.AddComponent<CitygameCharacterAnimationDriver>();
+                driver.Bind(candidate);
             }
             else
             {
-                Debug.LogWarning("[Citygame Character Validation] " + assetId +
-                    " is not animation-ready. Procedural character remains active. " + report.Recommendation, this);
+                Debug.LogWarning("[REALMWIDE Character] " + requestedAsset +
+                    " is renderable but not animation-ready. It will remain static until a valid rig/controller is supplied. " +
+                    report.Recommendation, this);
             }
+
+            if (hideProceduralFallbackOnSuccess)
+            {
+                ProceduralCitizenVisual fallback = GetComponent<ProceduralCitizenVisual>();
+                if (fallback != null) fallback.gameObject.SetActive(false);
+            }
+            if (previous != null) Destroy(previous.gameObject);
         }
     }
-
 
     /// <summary>
     /// Bridges game movement into Unity Animator parameters on imported character rigs.
@@ -490,6 +540,15 @@ namespace Citygame.World
             anchor.transform.localRotation = Quaternion.Euler(0f, rotationY, 0f);
             CitygamePropAssetBinder binder = anchor.AddComponent<CitygamePropAssetBinder>();
             binder.Configure(id);
+        }
+
+        public static void DressHome(Transform root)
+        {
+            if (root == null) return;
+            Place(root, "prop_closet", "Bedroom wardrobe GLB", new Vector3(8.6f, 0f, 1f));
+            Place(root, "prop_phone", "Living room smartphone", new Vector3(-4.2f, 0.58f, -0.4f));
+            Place(root, "prop_dryer", "Bathroom hair dryer", new Vector3(8.8f, 0f, -5.5f), 90f);
+            Place(root, "prop_computer", "Garage workbench computer", new Vector3(16.2f, 0.85f, 1.3f), 180f);
         }
 
         public static void Dress(Transform root, BusinessCategory category)

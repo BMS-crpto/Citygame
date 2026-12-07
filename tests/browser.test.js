@@ -324,7 +324,7 @@ test('Unity business interiors vary by business category and spawn ambient indoo
   for (const category of ['Barbershop','FashionStore','Restaurant','Supermarket','Lounge','CarWash','Pharmacy','Technology']) {
     assert.match(interior, new RegExp('case BusinessCategory\\.' + category + ':'));
   }
-  assert.match(interior, /SpawnInteriorNpcs\(root\.transform, npcCount\)/);
+  assert.match(interior, /SpawnInteriorNpcs\(root\.transform, npcCount, spot\)/);
   assert.match(interior, /npc\.name = i == 0 \? "Interior staff NPC" : "Interior customer NPC " \+ i/);
   assert.match(interior, /npc\.AddComponent<InteriorNpc>\(\)/);
   assert.match(npc, /Vector3\.MoveTowards/);
@@ -535,7 +535,7 @@ test('Unity rideable car reuses suspension raycast buffers and preserves dashboa
   assert.ok(car.includes('int hitCount = Physics.RaycastNonAlloc(origin, -transform.up, suspensionHits, 0.95f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);'));
   assert.ok(car.includes('for (int h = 0; h < hitCount; h++)'));
   assert.ok(!car.includes('Physics.RaycastAll('));
-  assert.ok(car.includes('" km/h\\n" + currentGear'));
+  assert.ok(car.includes('" km/h\\n" +\n                    currentGear'));
 });
 
 test('residential GLB variants are distributed across all sixteen Lekki plots', () => {
