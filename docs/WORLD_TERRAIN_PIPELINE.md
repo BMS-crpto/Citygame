@@ -11,6 +11,47 @@ A 90 m DEM is suitable for regional landforms, coastlines and broad elevation ch
 
 Open-Meteo also documents a 90 m Copernicus GLO-90 point-elevation API (up to 100 coordinate pairs per request). That is useful for spot checks, not for downloading a complete raster heightmap: https://open-meteo.com/en/docs/elevation-api. Attribute both Copernicus and Open-Meteo when using its API output.
 
+## Exact alignment with Lagos OSM geometry
+
+The Lagos OSM converter uses a fixed local coordinate frame centred at **6.5244° N, 3.3792° E**, with the same metre-per-degree constants declared in `tools/convert_lagos_osm.py`. Prepare the DEM with `tools/prepare_lagos_dem.py`; do not use a generic GIS export whose pixel bounds or projection were guessed independently.
+
+Install its preprocessing dependencies on the machine doing the GIS work:
+
+```sh
+python -m pip install rasterio numpy
+```
+
+Download or obtain a licensed, georeferenced DEM GeoTIFF that covers the complete selected play-area bounding box, then run:
+
+```sh
+python tools/prepare_lagos_dem.py source-dem.tif lagos-core.pgm \\\
+  --resolution 513 --bbox 6.42 3.30 6.55 3.50
+```
+
+The default bounding box matches `tools/download_lagos_osm.py`. The script samples each DEM grid point by converting it through the exact inverse of the OSM converter's local coordinate formula. It writes a north-up 16-bit PGM and a companion `.metadata.json` containing the actual local bounds and elevation range. It fails rather than filling missing/NoData samples with invented elevations.
+
+Download and convert OSM features for the same bbox:
+
+```sh
+python tools/download_lagos_osm.py lagos-osm.geojson 6.42 3.30 6.55 3.50
+python tools/convert_lagos_osm.py lagos-osm.geojson lagos-osm-map.json
+```
+
+Use the metadata values—not example numbers—to build one combined map pack. Set `sizeX` to `max_x - min_x`, `sizeZ` to `max_z - min_z`, and use the metadata minimum/maximum elevations. Set the origin to `6.5244` and `3.3792`. Supply the OSM document through `--features`; the builder verifies that both sources share the same origin and preserves the road/building/water features:
+
+```sh
+node scripts/build-world-map-pack.js --input lagos-core.pgm \\\
+  --output unity/Assets/Resources/LagosMapData.json \\\
+  --regionId lagos-core --countryCode NG \\\
+  --source "Copernicus DEM GLO-90" \\\
+  --attribution "Contains Copernicus DEM data; © OpenStreetMap contributors (ODbL)" \\\
+  --minElevation ACTUAL_MIN --maxElevation ACTUAL_MAX \\\
+  --sizeX ACTUAL_SIZE_X --sizeZ ACTUAL_SIZE_Z \\\
+  --originLat 6.5244 --originLon 3.3792 --features lagos-osm-map.json
+```
+
+Replace every `ACTUAL_...` placeholder with values from the generated metadata. The DEM prep script samples the source raster directly at the OSM local-grid coordinates, so no separate guessed reprojection or origin offset is introduced.
+
 ## Heightmap conversion
 
 The dependency-free Node converter accepts a binary PGM (P5) grayscale heightmap. Export a DEM raster to a square 16-bit grayscale PGM in a GIS tool, scaling the valid minimum elevation to 0 and maximum elevation to 65535. Use a square 2^n + 1 resolution from 33 through 513. Do not silently encode NoData pixels as zero; fill or mask them in the GIS preprocessing step and retain the source metadata.
