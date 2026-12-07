@@ -41,3 +41,10 @@ test('runtime importer rejects invalid normalized height samples and malformed f
   assert.match(importer, /HasFiniteGeometry\(f\)/);
   assert.match(importer, /feature\.elevations\.Length != feature\.points\.Length/);
 });
+
+
+test('world map QA validates terrain local placement origin', () => {
+  assert.match(diagnostics, /originValid/);
+  assert.match(diagnostics, /terrain\.origin\.x/);
+  assert.match(diagnostics, /terrain\.origin\.y/);
+});
