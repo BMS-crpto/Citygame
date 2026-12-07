@@ -27,6 +27,7 @@ test('world map QA validates heightmap resolution, dimensions and sample ranges'
   assert.match(diagnostics, /resolution >= 33 && resolution <= 513/);
   assert.match(diagnostics, /resolution \* resolution/);
   assert.match(diagnostics, /height < 0f \|\| height > 1f/);
+  assert.match(diagnostics, /baseElevationValid/);
 });
 
 test('scene setup documents missing source map data and keeps fallback explicit', () => {
@@ -40,4 +41,3 @@ test('runtime importer rejects invalid normalized height samples and malformed f
   assert.match(importer, /HasFiniteGeometry\(f\)/);
   assert.match(importer, /feature\.elevations\.Length != feature\.points\.Length/);
 });
-\n  assert.match(diagnostics, /baseElevationValid/);
