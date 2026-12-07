@@ -1,0 +1,12 @@
+{
+  "countryCode": "NG",
+  "regionId": "lagos-core",
+  "displayName": "Lagos",
+  "mapResourcePath": "LagosMapData",
+  "architectureProfileId": "ng-lagos-urban",
+  "roadProfileId": "ng-left-hand-traffic",
+  "vehicleProfileId": "ng-lagos-transport",
+  "cultureProfileId": "ng-southwest",
+  "climateProfileId": "ng-tropical-coastal",
+  "languageProfileId": "en-ng"
+}
