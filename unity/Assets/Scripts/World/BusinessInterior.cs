@@ -104,12 +104,11 @@ namespace Citygame.World
         {
             for (int i = 0; i < count; i++)
             {
-                GameObject npc = new GameObject();
-                npc.name = i == 0 ? "Interior staff NPC" : "Interior customer NPC " + i;
+                GameObject npc = new GameObject(i == 0 ? "Interior staff NPC" : "Interior customer NPC " + i);
                 npc.transform.SetParent(root, false);
                 npc.transform.localPosition = new Vector3(-3.5f + (i % 3) * 3.5f, 0f, -2.2f + (i / 3) * 2.4f);
                 npc.AddComponent<InteriorNpc>();
-                npc.AddComponent<InteriorNpcConversation>().Configure(i == 0);
+                npc.AddComponent<InteriorNpcConversation>().Configure(i == 0, spot.BusinessName, spot.Category.ToString());
 
                 // Use the same varied citizen generator as the outdoor population.
                 // A child visual keeps the NPC navigation root at floor level.
