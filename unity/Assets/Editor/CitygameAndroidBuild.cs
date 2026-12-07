@@ -14,7 +14,10 @@ namespace Citygame.Editor
     {
         public static void Build()
         {
-            Debug.Log("[CitygameBuild] Generating the playable foundation scene.");
+            Debug.Log("[REALMWIDE Build] Staging the curated GLB model library.");
+            CitygameModelAssetPipeline.StageModels();
+
+            Debug.Log("[REALMWIDE Build] Generating the playable foundation scene.");
             CitygameProjectSetup.CreateFoundationScene();
 
             const string scenePath = "Assets/Scenes/CitygameFoundation.unity";

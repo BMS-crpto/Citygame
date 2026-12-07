@@ -28,8 +28,15 @@ namespace Citygame.World
             }
         }
 
-        private const string RawRoot =
-            "https://raw.githubusercontent.com/BMS-crpto/Citygame/unity-android-workflow-fix/public/models/";
+        private static string BuildAssetUri(string fileName)
+        {
+            // StreamingAssets is a normal file path in the Editor, but an APK/JAR
+            // URL on Android. glTFast loads both through its URI-based loader.
+            string path = Application.streamingAssetsPath.TrimEnd('/', '\\') + "/Models/" + fileName;
+            return path.IndexOf("://", StringComparison.Ordinal) >= 0
+                ? path
+                : new Uri(path).AbsoluteUri;
+        }
 
         private static readonly Dictionary<string, AssetEntry> Entries =
             new Dictionary<string, AssetEntry>(StringComparer.OrdinalIgnoreCase)
@@ -50,11 +57,13 @@ namespace Citygame.World
                 { "vehicle_suv", new AssetEntry("vehicle_suv", "suv.glb", 1.8f) },
                 { "vehicle_okada", new AssetEntry("vehicle_okada", "okada.glb", 1.5f) },
                 { "vehicle_fire_engine", new AssetEntry("vehicle_fire_engine", "fireengine.glb", 2.8f) },
+                { "vehicle_police", new AssetEntry("vehicle_police", "police.glb", 2.2f) },
+                { "vehicle_aircraft", new AssetEntry("vehicle_aircraft", "airplane.glb", 5.5f) },
+                { "character_superhero", new AssetEntry("character_superhero", "superhero_male.glb", 1.8f) },
                 { "environment_ajah_houses", new AssetEntry("environment_ajah_houses", "ajah_houses.glb", 12f) },
                 { "environment_beach", new AssetEntry("environment_beach", "beach.glb", 8f) },
                 { "environment_highway", new AssetEntry("environment_highway", "highway.glb", 8f) },
-                { "environment_shopfront", new AssetEntry("environment_shopfront", "loja_esquina.glb", 4f,
-                    "https://raw.githubusercontent.com/BMS-crpto/Citygame/unity-android-workflow-fix/public/assets/glb/city-kit/loja_esquina.glb") },
+                { "environment_shopfront", new AssetEntry("environment_shopfront", "loja_esquina.glb", 4f) },
                 { "prop_closet", new AssetEntry("prop_closet", "closet.glb", 2f) },
                 { "prop_computer", new AssetEntry("prop_computer", "computer.glb", 0.8f) },
                 { "prop_dryer", new AssetEntry("prop_dryer", "dryer.glb", 1.2f) },
@@ -63,7 +72,8 @@ namespace Citygame.World
                 { "prop_stalls", new AssetEntry("prop_stalls", "stalls.glb", 2.8f) },
                 { "prop_suit", new AssetEntry("prop_suit", "suit.glb", 1.7f) },
                 { "prop_tshirt", new AssetEntry("prop_tshirt", "tshirt.glb", 0.8f) },
-                { "prop_bikerack", new AssetEntry("prop_bikerack", "bikerack.glb", 1.4f) }
+                { "prop_bikerack", new AssetEntry("prop_bikerack", "bikerack.glb", 1.4f) },
+                { "prop_stage", new AssetEntry("prop_stage", "stage.glb", 4f) }
             };
 
         public static bool Contains(string id) { return Entries.ContainsKey(id); }
@@ -88,7 +98,7 @@ namespace Citygame.World
             bool loaded = false;
             try
             {
-                loaded = await importer.Load(string.IsNullOrEmpty(entry.Url) ? RawRoot + entry.File : entry.Url);
+                loaded = await importer.Load(BuildAssetUri(entry.File));
                 if (!loaded)
                 {
                     Debug.LogWarning("Citygame GLB failed to load: " + entry.File);
