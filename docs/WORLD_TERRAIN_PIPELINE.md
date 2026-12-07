@@ -24,7 +24,7 @@ python -m pip install rasterio numpy
 Download or obtain a licensed, georeferenced DEM GeoTIFF that covers the complete selected play-area bounding box, then run:
 
 ```sh
-python tools/prepare_lagos_dem.py source-dem.tif lagos-core.pgm \\\
+python tools/prepare_lagos_dem.py source-dem.tif lagos-core.pgm \
   --resolution 513 --bbox 6.42 3.30 6.55 3.50
 ```
 
@@ -40,43 +40,25 @@ python tools/convert_lagos_osm.py lagos-osm.geojson lagos-osm-map.json
 Use the metadata values—not example numbers—to build one combined map pack. Set `sizeX` to `max_x - min_x`, `sizeZ` to `max_z - min_z`, and use the metadata minimum/maximum elevations. Set the origin to `6.5244` and `3.3792`. Supply the OSM document through `--features`; the builder verifies that both sources share the same origin and preserves the road/building/water features:
 
 ```sh
-node scripts/build-world-map-pack.js --input lagos-core.pgm \\\
-  --output unity/Assets/Resources/LagosMapData.json \\\
-  --regionId lagos-core --countryCode NG \\\
-  --source "Copernicus DEM GLO-90" \\\
-  --attribution "Contains Copernicus DEM data; © OpenStreetMap contributors (ODbL)" \\\
-  --minElevation ACTUAL_MIN --maxElevation ACTUAL_MAX \\\
-  --sizeX ACTUAL_SIZE_X --sizeZ ACTUAL_SIZE_Z \\\
-  --originLat 6.5244 --originLon 3.3792 --features lagos-osm-map.json
+node scripts/build-world-map-pack.js --input lagos-core.pgm \
+  --output unity/Assets/Resources/LagosMapData.json \
+  --regionId lagos-core --countryCode NG \
+  --source "Copernicus DEM GLO-90" \
+  --attribution "Contains Copernicus DEM data; © OpenStreetMap contributors (ODbL)" \
+  --minElevation ACTUAL_MIN --maxElevation ACTUAL_MAX \
+  --sizeX ACTUAL_SIZE_X --sizeZ ACTUAL_SIZE_Z \
+  --originLat 6.5244 --originLon 3.3792 \
+  --terrainOriginX ACTUAL_MIN_X --terrainOriginZ ACTUAL_MIN_Z \
+  --features lagos-osm-map.json
 ```
 
 Replace every `ACTUAL_...` placeholder with values from the generated metadata. The DEM prep script samples the source raster directly at the OSM local-grid coordinates, so no separate guessed reprojection or origin offset is introduced.
 
 ## Heightmap conversion
 
-The dependency-free Node converter accepts a binary PGM (P5) grayscale heightmap. Export a DEM raster to a square 16-bit grayscale PGM in a GIS tool, scaling the valid minimum elevation to 0 and maximum elevation to 65535. Use a square 2^n + 1 resolution from 33 through 513. Do not silently encode NoData pixels as zero; fill or mask them in the GIS preprocessing step and retain the source metadata.
+The DEM preparation script writes a north-up, 16-bit binary PGM. The Node builder flips those rows into Unity's heightmap order by default. The generated terrain payload also stores its local X/Z origin; the Unity importer uses that origin so the terrain footprint aligns with the OSM roads and buildings, including negative local coordinates west/south of the map origin.
 
-Example:
-
-```sh
-node scripts/build-world-map-pack.js \
-  --input terrain-513.pgm \
-  --output unity/Assets/Resources/LagosMapData.json \
-  --regionId lagos-core \
-  --countryCode NG \
-  --source "Copernicus DEM GLO-90" \
-  --attribution "Contains Copernicus DEM data; see the Copernicus DEM licence" \
-  --minElevation 0 \
-  --maxElevation 180 \
-  --sizeX 46080 \
-  --sizeZ 46080 \
-  --originLat 6.52 \
-  --originLon 3.37
-```
-
-Replace the example elevation range, world dimensions and origin with values measured from the actual clipped raster. Do not copy example values as if they describe the real Lagos tile. The DEM must be clipped/reprojected to the exact same projected local-metre bounds and orientation used to encode the map feature `points`; `originLat` and `originLon` are metadata, not an automatic GIS reprojection or alignment transform. If the terrain and OSM feature coordinates do not share the same local origin and extents, roads/buildings will not line up with the landscape. The converter flips north-up PGM rows into Unity's heightmap row order by default; pass `--keep-row-order` only when the input has already been oriented for Unity.
-
-The generated map pack stores normalized height samples, vertical range in `terrain.size.y`, and the real minimum elevation in `terrain.baseElevation`. Unity places the Terrain at that base elevation. The map pack is placed under `Assets/Resources`, and the resource filename must match the resource key used by the scene setup (currently `LagosMapData`).
+Use the exact min_x, min_z, max_x, max_z, and elevation values from the preparation metadata. If the DEM contains NoData in the selected area, the preparation script stops. Do not replace missing values with arbitrary zero elevations; resolve the coverage/mask in a documented GIS preprocessing step first.
 
 ## Quality gates
 
