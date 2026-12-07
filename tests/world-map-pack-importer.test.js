@@ -16,7 +16,7 @@ test('world map importer accepts omitted feature arrays when valid terrain exist
 });
 
 test('world map importer keeps safe region-neutral resource loading', () => {
-  assert.match(importer, /TryBuild\(Transform parent, string resourcePath\)/);
+  assert.match(importer, /TryBuild\(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null\)/);
   assert.match(importer, /Resources\.Load<TextAsset>\(resourcePath\)/);
   assert.match(importer, /resourcePath\.Contains\("\.\."\)/);
 });
@@ -30,7 +30,7 @@ test('world map importer retains DEM validation and collider generation', () => 
 
 test('Unity scene uses imported map geometry before the documented fallback', () => {
   assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, activeRegion\.mapResourcePath, activeRegion\.countryCode, activeRegion\.regionId\)/);
-  assert.match(setup, /if \(!realLagosLoaded\)/);
+  assert.match(setup, /if \(!realRegionLoaded\)/);
   assert.match(setup, /LagosBlockGenerator\.Build/);
 });
 
