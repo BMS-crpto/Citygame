@@ -10,6 +10,8 @@ on:
     paths:
       - "unity/**"
       - ".github/workflows/unity-android.yml"
+      - "tests/world-map-pack-builder.test.js"
+      - "tests/world-map-pack-importer.test.js"
   pull_request:
     branches:
       - unity-android-workflow-fix
@@ -18,6 +20,8 @@ on:
     paths:
       - "unity/**"
       - ".github/workflows/unity-android.yml"
+      - "tests/world-map-pack-builder.test.js"
+      - "tests/world-map-pack-importer.test.js"
 
 concurrency:
   group: unity-android-${{ github.ref }}
