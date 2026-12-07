@@ -48,10 +48,13 @@ namespace Citygame.World
             TryBuildTerrain(root, doc.terrain);
             Terrain terrain = root.GetComponentInChildren<Terrain>();
             Material road = Mat(new Color(.12f,.13f,.14f), mapShader);
+            Material sidewalk = Mat(new Color(.34f,.35f,.34f), mapShader);
+            Material roadMarking = Mat(new Color(.88f,.84f,.68f), mapShader);
             Material water = Mat(new Color(.08f,.34f,.48f), mapShader);
             Material park = Mat(new Color(.20f,.38f,.20f), mapShader);
             Material building = Mat(new Color(.57f,.49f,.39f), mapShader);
             int roads = BuildRoads(root, features, road, terrain);
+            BuildRoadDetails(root, features, sidewalk, roadMarking, terrain);
             int junctions = WorldMapJunctionBuilder.Build(root, features, road, terrain);
             int buildings = 0, waterCount = 0;
             foreach (WorldMapFeature f in features)
@@ -230,6 +233,169 @@ namespace Citygame.World
 
             flush();
             return roads;
+        }
+
+
+        // Add mobile-friendly road furniture in bounded batches. Wider urban
+        // roads receive raised pedestrian walks, low kerbs and dashed centre
+        // lines; minor paths remain unobstructed. Geometry follows the source
+        // road class/width rather than assuming every country has Lagos roads.
+        static void BuildRoadDetails(Transform root, WorldMapFeature[] features,
+            Material sidewalkMaterial, Material markingMaterial, Terrain terrain)
+        {
+            const int maxChunkVertices = 60000;
+            List<Vector3> walkVertices = new List<Vector3>(maxChunkVertices);
+            List<int> walkTriangles = new List<int>(maxChunkVertices * 2);
+            List<Vector3> markVertices = new List<Vector3>(maxChunkVertices);
+            List<int> markTriangles = new List<int>(maxChunkVertices * 2);
+            int walkChunk = 0, markChunk = 0;
+
+            Action flushWalk = () =>
+            {
+                if (walkVertices.Count == 0) return;
+                Mesh mesh = new Mesh { name = "Batched raised sidewalks and kerbs " + walkChunk };
+                mesh.SetVertices(walkVertices);
+                mesh.SetTriangles(walkTriangles, 0);
+                mesh.RecalculateNormals();
+                GameObject go = new GameObject("OSM Sidewalks and Kerbs • Batch " + walkChunk);
+                go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = sidewalkMaterial;
+                walkChunk++;
+                walkVertices.Clear();
+                walkTriangles.Clear();
+            };
+
+            Action flushMarks = () =>
+            {
+                if (markVertices.Count == 0) return;
+                Mesh mesh = new Mesh { name = "Batched road lane markings " + markChunk };
+                mesh.SetVertices(markVertices);
+                mesh.SetTriangles(markTriangles, 0);
+                mesh.RecalculateNormals();
+                GameObject go = new GameObject("OSM Lane Markings • Batch " + markChunk);
+                go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = markingMaterial;
+                markChunk++;
+                markVertices.Clear();
+                markTriangles.Clear();
+            };
+
+            foreach (WorldMapFeature feature in features)
+            {
+                if (feature == null || feature.kind != "road" || !HasFiniteGeometry(feature))
+                    continue;
+                int count = feature.points.Length;
+                float width = Mathf.Clamp(feature.width, 2f, 18f);
+                bool hasSidewalks = width >= 5.5f &&
+                    feature.roadClass != "footway" && feature.roadClass != "path" &&
+                    feature.roadClass != "track" && feature.roadClass != "pedestrian";
+                bool hasCentreLine = width >= 7.5f &&
+                    (feature.roadClass == "motorway" || feature.roadClass == "trunk" ||
+                     feature.roadClass == "primary" || feature.roadClass == "secondary" ||
+                     feature.roadClass == "tertiary");
+                float halfWidth = width * 0.5f;
+
+                if (hasSidewalks)
+                {
+                    if (walkVertices.Count + (count - 1) * 24 > maxChunkVertices)
+                        flushWalk();
+                    for (int i = 0; i < count - 1; i++)
+                    {
+                        Vector2 a = feature.points[i];
+                        Vector2 b = feature.points[i + 1];
+                        Vector2 segment = b - a;
+                        if (segment.sqrMagnitude < 0.0001f) continue;
+                        Vector2 side = new Vector2(-segment.y, segment.x).normalized;
+                        float yA = feature.elevations != null && feature.elevations.Length == count
+                            ? feature.elevations[i] : TerrainHeightAt(root, terrain, a.x, a.y);
+                        float yB = feature.elevations != null && feature.elevations.Length == count
+                            ? feature.elevations[i + 1] : TerrainHeightAt(root, terrain, b.x, b.y);
+                        AddSidewalkSegment(walkVertices, walkTriangles, a, b, side,
+                            halfWidth, yA + 0.035f, yB + 0.035f);
+                        AddSidewalkSegment(walkVertices, walkTriangles, a, b, -side,
+                            halfWidth, yA + 0.035f, yB + 0.035f);
+                    }
+                }
+
+                if (hasCentreLine)
+                {
+                    float distanceOnWay = 0f;
+                    const float dashLength = 3f;
+                    const float cycleLength = 8f;
+                    const float lineWidth = 0.12f;
+                    for (int i = 0; i < count - 1; i++)
+                    {
+                        Vector2 a = feature.points[i];
+                        Vector2 b = feature.points[i + 1];
+                        Vector2 delta = b - a;
+                        float segmentLength = delta.magnitude;
+                        if (segmentLength < 0.001f) continue;
+                        Vector2 direction = delta / segmentLength;
+                        float cursor = 0f;
+                        while (cursor < segmentLength)
+                        {
+                            float phase = (distanceOnWay + cursor) % cycleLength;
+                            float nextBoundary = phase < dashLength
+                                ? dashLength - phase : cycleLength - phase;
+                            float step = Mathf.Min(segmentLength - cursor, nextBoundary);
+                            if (phase < dashLength && step > 0.025f)
+                            {
+                                if (markVertices.Count + 4 > maxChunkVertices)
+                                    flushMarks();
+                                float yA = feature.elevations != null && feature.elevations.Length == count
+                                    ? feature.elevations[i] : TerrainHeightAt(root, terrain, a.x, a.y);
+                                float yB = feature.elevations != null && feature.elevations.Length == count
+                                    ? feature.elevations[i + 1] : TerrainHeightAt(root, terrain, b.x, b.y);
+                                Vector2 start = a + direction * cursor;
+                                Vector2 end = a + direction * (cursor + step);
+                                Vector2 side = new Vector2(-direction.y, direction.x) * (lineWidth * 0.5f);
+                                float startY = Mathf.Lerp(yA, yB, cursor / segmentLength) + 0.075f;
+                                float endY = Mathf.Lerp(yA, yB, (cursor + step) / segmentLength) + 0.075f;
+                                int first = markVertices.Count;
+                                markVertices.Add(new Vector3(start.x + side.x, startY, start.y + side.y));
+                                markVertices.Add(new Vector3(start.x - side.x, startY, start.y - side.y));
+                                markVertices.Add(new Vector3(end.x + side.x, endY, end.y + side.y));
+                                markVertices.Add(new Vector3(end.x - side.x, endY, end.y - side.y));
+                                markTriangles.Add(first); markTriangles.Add(first + 2); markTriangles.Add(first + 1);
+                                markTriangles.Add(first + 1); markTriangles.Add(first + 2); markTriangles.Add(first + 3);
+                            }
+                            cursor += Mathf.Max(step, 0.025f);
+                        }
+                        distanceOnWay += segmentLength;
+                    }
+                }
+            }
+
+            flushWalk();
+            flushMarks();
+        }
+
+        static void AddSidewalkSegment(List<Vector3> vertices, List<int> triangles,
+            Vector2 a, Vector2 b, Vector2 side, float halfRoadWidth, float yA, float yB)
+        {
+            const float walkWidth = 1.45f;
+            const float kerbHeight = 0.12f;
+            Vector2 innerA = a + side * (halfRoadWidth + 0.08f);
+            Vector2 innerB = b + side * (halfRoadWidth + 0.08f);
+            Vector2 outerA = a + side * (halfRoadWidth + walkWidth);
+            Vector2 outerB = b + side * (halfRoadWidth + walkWidth);
+            int first = vertices.Count;
+
+            // Walkable top surface.
+            vertices.Add(new Vector3(innerA.x, yA + kerbHeight, innerA.y));
+            vertices.Add(new Vector3(outerA.x, yA + kerbHeight, outerA.y));
+            vertices.Add(new Vector3(innerB.x, yB + kerbHeight, innerB.y));
+            vertices.Add(new Vector3(outerB.x, yB + kerbHeight, outerB.y));
+            triangles.Add(first); triangles.Add(first + 2); triangles.Add(first + 1);
+            triangles.Add(first + 1); triangles.Add(first + 2); triangles.Add(first + 3);
+
+            // Raised inner kerb face, kept in the same batched mesh.
+            vertices.Add(new Vector3(innerA.x, yA, innerA.y));
+            vertices.Add(new Vector3(innerB.x, yB, innerB.y));
+            triangles.Add(first + 4); triangles.Add(first + 5); triangles.Add(first);
+            triangles.Add(first); triangles.Add(first + 5); triangles.Add(first + 2);
         }
 
         static void MakeWaterLine(Transform root, WorldMapFeature f, Material material, Terrain terrain)
