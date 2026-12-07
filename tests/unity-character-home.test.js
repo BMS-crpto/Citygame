@@ -1,0 +1,37 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
+
+test('player character profile exposes validated GLB model selection', () => {
+  const profile = read('unity/Assets/Scripts/World/CitygamePlayerCharacterProfile.cs');
+  const binder = read('unity/Assets/Scripts/World/CitygameAssetLibrary.cs');
+  const setup = read('unity/Assets/Editor/CitygameProjectSetup.cs');
+  assert.match(profile, /CitygameAssetLibrary\.Contains\(modelId\)/);
+  assert.match(profile, /binder\.Configure\(modelId\)/);
+  assert.match(binder, /public string AssetId => assetId/);
+  assert.match(binder, /int request = \+\+loadRequest/);
+  assert.match(binder, /report\.HasRenderableMesh/);
+  assert.match(setup, /AddComponent<CitygamePlayerCharacterProfile>/);
+});
+
+test('imported character load failures preserve procedural fallback', () => {
+  const binder = read('unity/Assets/Scripts/World/CitygameAssetLibrary.cs');
+  assert.match(binder, /if \(!success\)[\s\S]*?Destroy\(candidate\.gameObject\)/);
+  assert.match(binder, /fallback\.gameObject\.SetActive\(false\)/);
+  assert.match(binder, /not animation-ready[\s\S]*?static until a valid rig/);
+});
+
+test('owned home entrance has animated door and transition hooks', () => {
+  const portal = read('unity/Assets/Scripts/World/PlayerHomePortal.cs');
+  const runtime = read('unity/Assets/Scripts/Game/CitygameRuntime.cs');
+  assert.match(portal, /public void SetDoorOpen\(bool open\)/);
+  assert.match(portal, /Mathf\.MoveTowards\(doorBlend/);
+  assert.match(portal, /Animated front door hinge/);
+  assert.match(portal, /Player Home front window trim/);
+  assert.match(runtime, /activePlayerHomePortal\.SetDoorOpen\(true\)/);
+  assert.match(runtime, /activePlayerHomePortal\.SetDoorOpen\(false\)/);
+});
