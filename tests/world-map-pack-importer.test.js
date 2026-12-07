@@ -16,7 +16,7 @@ test('world map importer accepts omitted feature arrays when valid terrain exist
 });
 
 test('world map importer keeps safe region-neutral resource loading', () => {
-  assert.match(importer, /TryBuild\(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null, string roadProfileId = null\)/);
+  assert.match(importer, /TryBuild\(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null, string roadProfileId = null, string architectureProfileId = null\)/);
   assert.match(importer, /Resources\.Load<TextAsset>\(resourcePath\)/);
   assert.match(importer, /resourcePath\.Contains\("\.\."\)/);
 });
