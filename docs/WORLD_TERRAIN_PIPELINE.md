@@ -11,6 +11,20 @@ A 90 m DEM is suitable for regional landforms, coastlines and broad elevation ch
 
 Open-Meteo also documents a 90 m Copernicus GLO-90 point-elevation API (up to 100 coordinate pairs per request). That is useful for spot checks, not for downloading a complete raster heightmap: https://open-meteo.com/en/docs/elevation-api. Attribute both Copernicus and Open-Meteo when using its API output.
 
+## Acquiring the real Lagos GLO-90 source tile
+
+The selected play-area bounds (6.42–6.55° N, 3.30–3.50° E) fall within the Copernicus GLO-90 one-degree tile whose south-west grid corner is 6° N, 3° E. The expected tile identifier is `Copernicus_DSM_COG_30_N06_00_E003_00_DEM`. Copernicus documents the GLO-90 public S3 bucket, one-degree tile layout, and Cloud-Optimized GeoTIFF format in its bucket readme.
+
+Download the source tile without adding the binary to Git:
+
+```sh
+python tools/download_copernicus_lagos_dem.py --output data/dem/lagos-glo90.tif
+```
+
+The downloader streams to a temporary file, checks the TIFF signature and minimum size, then atomically renames the completed download. It writes a source-provenance JSON file beside the raster. If the object path is unavailable, the downloader stops with an error; do not substitute a different tile or fabricate a heightmap. Confirm the downloaded file's geographic bounds and CRS before running the preparation step.
+
+The S3 source is public and does not require AWS credentials. Preserve the Copernicus attribution and licence information with the resulting map pack. The source is a digital surface model, not a bare-earth street survey. Copernicus notes that ocean areas may not have tiles; inspect NoData coverage before sampling. The current preparation tool intentionally rejects masked samples rather than silently treating missing data as land or zero elevation.
+
 ## Exact alignment with Lagos OSM geometry
 
 The Lagos OSM converter uses a fixed local coordinate frame centred at **6.5244° N, 3.3792° E**, with the same metre-per-degree constants declared in `tools/convert_lagos_osm.py`. Prepare the DEM with `tools/prepare_lagos_dem.py`; do not use a generic GIS export whose pixel bounds or projection were guessed independently.
