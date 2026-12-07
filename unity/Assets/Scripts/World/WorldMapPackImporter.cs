@@ -11,7 +11,7 @@ namespace Citygame.World
 
     public static class WorldMapPackImporter
     {
-        public static bool TryBuild(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null)
+        public static bool TryBuild(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null, string roadProfileId = null)
         {
             if (parent == null || string.IsNullOrWhiteSpace(resourcePath) ||
                 resourcePath.Contains("..") || resourcePath.StartsWith("/") || resourcePath.Contains("\\"))
@@ -49,12 +49,14 @@ namespace Citygame.World
             Terrain terrain = root.GetComponentInChildren<Terrain>();
             Material road = Mat(new Color(.12f,.13f,.14f), mapShader);
             Material sidewalk = Mat(new Color(.34f,.35f,.34f), mapShader);
-            Material roadMarking = Mat(new Color(.88f,.84f,.68f), mapShader);
+            Color markingColor = !string.IsNullOrEmpty(roadProfileId) && roadProfileId.StartsWith("us-", StringComparison.Ordinal)
+                ? new Color(.96f,.78f,.16f) : new Color(.91f,.91f,.84f);
+            Material roadMarking = Mat(markingColor, mapShader);
             Material water = Mat(new Color(.08f,.34f,.48f), mapShader);
             Material park = Mat(new Color(.20f,.38f,.20f), mapShader);
             Material building = Mat(new Color(.57f,.49f,.39f), mapShader);
             int roads = BuildRoads(root, features, road, terrain);
-            BuildRoadDetails(root, features, sidewalk, roadMarking, terrain);
+            BuildRoadDetails(root, features, sidewalk, roadMarking, terrain, roadProfileId);
             int junctions = WorldMapJunctionBuilder.Build(root, features, road, terrain);
             int buildings = 0, waterCount = 0;
             foreach (WorldMapFeature f in features)
@@ -241,7 +243,7 @@ namespace Citygame.World
         // lines; minor paths remain unobstructed. Geometry follows the source
         // road class/width rather than assuming every country has Lagos roads.
         static void BuildRoadDetails(Transform root, WorldMapFeature[] features,
-            Material sidewalkMaterial, Material markingMaterial, Terrain terrain)
+            Material sidewalkMaterial, Material markingMaterial, Terrain terrain, string roadProfileId)
         {
             const int maxChunkVertices = 60000;
             List<Vector3> walkVertices = new List<Vector3>(maxChunkVertices);
@@ -297,6 +299,8 @@ namespace Citygame.World
                      feature.roadClass == "primary" || feature.roadClass == "secondary" ||
                      feature.roadClass == "tertiary");
                 float halfWidth = width * 0.5f;
+                float walkWidth = !string.IsNullOrEmpty(roadProfileId) && roadProfileId.StartsWith("us-", StringComparison.Ordinal)
+                    ? 1.8f : (!string.IsNullOrEmpty(roadProfileId) && roadProfileId.StartsWith("gb-", StringComparison.Ordinal) ? 1.65f : 1.45f);
 
                 if (hasSidewalks)
                 {
@@ -316,9 +320,9 @@ namespace Citygame.World
                         if (walkVertices.Count + 24 > maxChunkVertices)
                             flushWalk();
                         AddSidewalkSegment(walkVertices, walkTriangles, a, b, side,
-                            halfWidth, yA + 0.035f, yB + 0.035f);
+                            halfWidth, walkWidth, yA + 0.035f, yB + 0.035f);
                         AddSidewalkSegment(walkVertices, walkTriangles, a, b, -side,
-                            halfWidth, yA + 0.035f, yB + 0.035f);
+                            halfWidth, walkWidth, yA + 0.035f, yB + 0.035f);
                     }
                 }
 
@@ -376,9 +380,8 @@ namespace Citygame.World
         }
 
         static void AddSidewalkSegment(List<Vector3> vertices, List<int> triangles,
-            Vector2 a, Vector2 b, Vector2 side, float halfRoadWidth, float yA, float yB)
+            Vector2 a, Vector2 b, Vector2 side, float halfRoadWidth, float walkWidth, float yA, float yB)
         {
-            const float walkWidth = 1.45f;
             const float kerbHeight = 0.12f;
             Vector2 innerA = a + side * (halfRoadWidth + 0.08f);
             Vector2 innerB = b + side * (halfRoadWidth + 0.08f);
