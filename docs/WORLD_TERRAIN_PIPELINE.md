@@ -128,3 +128,10 @@ The active profile currently selects **Nigeria / Lagos** only. The catalog and i
 The first launch catalogue is stored in `Assets/Resources/WorldRegions/LaunchCountries.json`. It defines Nigeria (NG), the United Kingdom (GB) and the United States (US), each with separate architecture, road/traffic, vehicle, culture, climate and language profile identifiers plus initial city targets. Nigeria/Lagos is marked `available`; the UK and USA are marked `planned` until their own sourced map packs and region-specific content are integrated. The active-region loader rejects a planned region, so a profile cannot accidentally make an unfinished country appear playable. All three regions use the same shared Unity gameplay foundation; they are not separate game projects.
 
 The catalogue is configuration groundwork, not a claim that all three countries are already built. Only the Lagos map pack is currently present. The UK and USA map resources named in the catalogue are planned identifiers and do not yet exist.
+
+
+## Region-aware building shells (initial milestone)
+
+Imported OSM building footprints now receive a low-cost roof parapet whose height is selected from the active region's `architectureProfileId`. The parapet is appended to the existing building mesh and collider; it does not create one extra GameObject per facade detail. The current starter silhouettes are 0.46 m for Nigeria/Lagos and unknown profiles, 0.32 m for the UK profile, and 0.58 m for the US profile.
+
+This is deliberately a first architectural distinction, not a complete national building library. The importer still extrudes OSM footprints using mapped height values (with a safe minimum), and does not yet provide detailed window materials, balconies, doors, roof equipment, building-use-specific interiors, or authored landmark models. The Lagos fallback block also remains a greybox/procedural showcase. These limitations must be addressed with licensed GLB building assets, batched facade detailing, and in-engine scene review before calling the city visually production-ready.
