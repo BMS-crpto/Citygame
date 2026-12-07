@@ -28,7 +28,7 @@ namespace Citygame.Editor
             // Every country/region loads its own map pack and content profile.
             // The Lagos fallback generator is never used to impersonate another country.
             GameObject mapRoot = new GameObject(activeRegion.displayName + " World Map Root");
-            bool realRegionLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, activeRegion.mapResourcePath);
+            bool realRegionLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, activeRegion.mapResourcePath, activeRegion.countryCode, activeRegion.regionId);
             Terrain importedTerrain = null;
             if (realRegionLoaded)
             {
