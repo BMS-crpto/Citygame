@@ -45,3 +45,13 @@ test('real DEM scene disables overlapping greybox ground and terrain-aligns spaw
   assert.match(setup, /floor\.SetActive\(false\)/);
   assert.match(setup, /importedTerrain\.SampleHeight\(spawnPoint\)/);
 });
+
+test('OSM road junctions are clustered and rendered as shared mobile geometry', () => {
+  const junctions = fs.readFileSync(path.join(root, 'unity/Assets/Scripts/World/WorldMapJunctionBuilder.cs'), 'utf8');
+  assert.match(importer, /WorldMapJunctionBuilder\.Build\(root, features, road, terrain\)/);
+  assert.match(junctions, /const float CellSize = 3f/);
+  assert.match(junctions, /distinctDirections\.Count < 3/);
+  assert.match(junctions, /OSM Road Junctions/);
+  assert.match(junctions, /MeshCollider/);
+  assert.match(junctions, /SampleHeight\(root, terrain, point\)/);
+});
