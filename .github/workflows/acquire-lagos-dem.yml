@@ -67,8 +67,9 @@ jobs:
           node - <<'JS'
           const fs = require('node:fs');
           const pgm = fs.readFileSync('data/dem/lagos-heightmap.pgm');
-          if (pgm.subarray(0, 2).toString('ascii') !== 'P5') throw new Error('Invalid PGM magic');
-          if (pgm.length < 513 * 513 * 2) throw new Error('Heightmap payload is incomplete');
+          const header = Buffer.from('P5\n513 513\n65535\n', 'ascii');
+          if (!pgm.subarray(0, header.length).equals(header)) throw new Error('Invalid PGM header or dimensions');
+          if (pgm.length !== header.length + 513 * 513 * 2) throw new Error('Heightmap payload length is invalid');
           const meta = JSON.parse(fs.readFileSync('data/dem/lagos-heightmap.pgm.metadata.json', 'utf8'));
           if (meta.resolution !== 513 || meta.sample_count !== 513 * 513) throw new Error('Unexpected heightmap metadata');
           console.log(JSON.stringify(meta, null, 2));
