@@ -101,7 +101,7 @@ function buildMapPack(pgm, options) {
       baseElevation: minElevation,
       heights
     },
-    features: []
+    features: Array.isArray(options.features) ? options.features : []
   };
 }
 
@@ -123,10 +123,22 @@ function parseArgs(argv) {
 function main(argv) {
   const options = parseArgs(argv);
   if (!options.input || !options.output)
-    throw new Error('Usage: node scripts/build-world-map-pack.js --input terrain.pgm --output LagosMapData.json --regionId lagos --countryCode NG --source "Copernicus DEM GLO-90" --attribution "Copernicus DEM / Open-Meteo" --minElevation 0 --maxElevation 100 --sizeX 4608 --sizeZ 4608 --originLat 6.52 --originLon 3.37');
+    throw new Error('Usage: node scripts/build-world-map-pack.js --input terrain.pgm --output LagosMapData.json --regionId lagos --countryCode NG --source "Copernicus DEM GLO-90" --attribution "Copernicus DEM / Open-Meteo" --minElevation 0 --maxElevation 100 --sizeX 4608 --sizeZ 4608 --originLat 6.5244 --originLon 3.3792 [--features OSMMapData.json]');
   const input = path.resolve(options.input);
   const output = path.resolve(options.output);
   const pgm = parsePgm(fs.readFileSync(input));
+  if (options.features) {
+    const featureDocument = JSON.parse(fs.readFileSync(path.resolve(options.features), 'utf8'));
+    if (!featureDocument || !Array.isArray(featureDocument.features))
+      throw new Error('--features must point to an OSM map JSON document with a features array.');
+    const featureOriginLat = Number(featureDocument.originLat);
+    const featureOriginLon = Number(featureDocument.originLon);
+    if (!Number.isFinite(featureOriginLat) || !Number.isFinite(featureOriginLon) ||
+        Math.abs(featureOriginLat - Number(options.originLat)) > 0.000001 ||
+        Math.abs(featureOriginLon - Number(options.originLon)) > 0.000001)
+      throw new Error('Terrain and OSM features must use the same originLat/originLon.');
+    options.features = featureDocument.features;
+  }
   const document = buildMapPack(pgm, options);
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(document));
