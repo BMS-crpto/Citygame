@@ -40,3 +40,4 @@ test('runtime importer rejects invalid normalized height samples and malformed f
   assert.match(importer, /HasFiniteGeometry\(f\)/);
   assert.match(importer, /feature\.elevations\.Length != feature\.points\.Length/);
 });
+\n  assert.match(diagnostics, /baseElevationValid/);
