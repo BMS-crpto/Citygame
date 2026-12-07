@@ -33,7 +33,7 @@ node scripts/build-world-map-pack.js \
   --originLon 3.37
 ```
 
-Replace the example elevation range, world dimensions and origin with values measured from the actual clipped raster. Do not copy example values as if they describe the real Lagos tile. The converter flips north-up PGM rows into Unity's heightmap row order by default; pass `--keep-row-order` only when the input has already been oriented for Unity.
+Replace the example elevation range, world dimensions and origin with values measured from the actual clipped raster. Do not copy example values as if they describe the real Lagos tile. The DEM must be clipped/reprojected to the exact same projected local-metre bounds and orientation used to encode the map feature `points`; `originLat` and `originLon` are metadata, not an automatic GIS reprojection or alignment transform. If the terrain and OSM feature coordinates do not share the same local origin and extents, roads/buildings will not line up with the landscape. The converter flips north-up PGM rows into Unity's heightmap row order by default; pass `--keep-row-order` only when the input has already been oriented for Unity.
 
 The generated map pack stores normalized height samples, vertical range in `terrain.size.y`, and the real minimum elevation in `terrain.baseElevation`. Unity places the Terrain at that base elevation. The map pack is placed under `Assets/Resources`, and the resource filename must match the resource key used by the scene setup (currently `LagosMapData`).
 
