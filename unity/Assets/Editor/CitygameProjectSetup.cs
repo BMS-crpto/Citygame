@@ -15,16 +15,22 @@ namespace Citygame.Editor
         public static void CreateFoundationScene()
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            WorldRegionDefinition activeRegion;
+            if (!WorldRegionCatalog.TryLoadActive(out activeRegion))
+            {
+                Debug.LogWarning("Active region configuration is unavailable or invalid. Using the documented Lagos starter profile.");
+                activeRegion = WorldRegionCatalog.LagosFallback();
+            }
+
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            floor.name = "Lagos Greybox Ground";
+            floor.name = activeRegion.displayName + " Fallback Ground";
             floor.transform.localScale = new Vector3(40f, 1f, 40f);
-            // Prefer imported, coordinate-accurate OpenStreetMap geometry. The
-            // procedural block remains only as a clearly logged fallback until
-            // the project owner supplies a licensed/exported Lagos GeoJSON extract.
-            GameObject mapRoot = new GameObject("Lagos Map Root");
-            bool realLagosLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, "LagosMapData");
+            // Every country/region loads its own map pack and content profile.
+            // The Lagos fallback generator is never used to impersonate another country.
+            GameObject mapRoot = new GameObject(activeRegion.displayName + " World Map Root");
+            bool realRegionLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, activeRegion.mapResourcePath);
             Terrain importedTerrain = null;
-            if (realLagosLoaded)
+            if (realRegionLoaded)
             {
                 // The DEM terrain is the ground surface. Leaving the greybox
                 // plane enabled would create a huge overlapping collider and
@@ -32,20 +38,23 @@ namespace Citygame.Editor
                 floor.SetActive(false);
                 importedTerrain = mapRoot.GetComponentInChildren<Terrain>();
             }
-            if (!realLagosLoaded)
+            if (!realRegionLoaded)
             {
-                string[] districtNames = { "Ikeja", "Yaba", "Surulere", "Agege", "Central Lagos", "Lekki", "Ojota", "Victoria Island", "Apapa" };
-                int districtIndex = 0;
-                for (int z = -1; z <= 1; z++)
+                if (activeRegion.countryCode == "NG")
                 {
-                    for (int x = -1; x <= 1; x++)
+                    string[] districtNames = { "Ikeja", "Yaba", "Surulere", "Agege", "Central Lagos", "Lekki", "Ojota", "Victoria Island", "Apapa" };
+                    int districtIndex = 0;
+                    for (int z = -1; z <= 1; z++)
                     {
-                        GameObject districtRoot = new GameObject(districtNames[districtIndex] + " District (fallback greybox)");
-                        LagosBlockGenerator.Build(districtRoot.transform, new Vector3(x * 68f, 0f, z * 54f), districtNames[districtIndex]);
-                        districtIndex++;
+                        for (int x = -1; x <= 1; x++)
+                        {
+                            GameObject districtRoot = new GameObject(districtNames[districtIndex] + " District (fallback greybox)");
+                            LagosBlockGenerator.Build(districtRoot.transform, new Vector3(x * 68f, 0f, z * 54f), districtNames[districtIndex]);
+                            districtIndex++;
+                        }
                     }
                 }
-                Debug.LogWarning("Real Lagos map data is not installed. Add Assets/Resources/LagosMapData.json generated from an OSM GeoJSON extract, then recreate the scene.");
+                Debug.LogWarning("Map pack for " + activeRegion.displayName + " (" + activeRegion.countryCode + ") is not installed at Resources/" + activeRegion.mapResourcePath + ". No foreign-region Lagos fallback will be generated.");
             }
 
             GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
