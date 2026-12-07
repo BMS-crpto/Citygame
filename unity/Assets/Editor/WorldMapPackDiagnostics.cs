@@ -157,7 +157,8 @@ namespace Citygame.Editor
 
             if (terrain.size.x <= 0f || terrain.size.y <= 0f || terrain.size.z <= 0f ||
                 float.IsNaN(terrain.size.x) || float.IsNaN(terrain.size.y) || float.IsNaN(terrain.size.z) ||
-                float.IsInfinity(terrain.size.x) || float.IsInfinity(terrain.size.y) || float.IsInfinity(terrain.size.z))
+                float.IsInfinity(terrain.size.x) || float.IsInfinity(terrain.size.y) || float.IsInfinity(terrain.size.z) ||
+                float.IsNaN(terrain.baseElevation) || float.IsInfinity(terrain.baseElevation))
                 issues.Add("Terrain world size must contain finite positive X, Y and Z dimensions.");
 
             int expected = resolutionValid ? resolution * resolution : -1;
