@@ -40,6 +40,7 @@ namespace Citygame.World
             Material park = Mat(new Color(.20f,.38f,.20f), mapShader);
             Material building = Mat(new Color(.57f,.49f,.39f), mapShader);
             int roads = BuildRoads(root, features, road, terrain);
+            int junctions = WorldMapJunctionBuilder.Build(root, features, road, terrain);
             int buildings = 0, waterCount = 0;
             foreach (WorldMapFeature f in features)
             {
@@ -60,7 +61,7 @@ namespace Citygame.World
                 Debug.LogWarning("World map import produced neither usable roads nor valid terrain. Falling back to the procedural city.");
                 return false;
             }
-            Debug.Log("Imported world map pack: " + roads + " roads, " + buildings + " building footprints, " + waterCount + " water features. " + doc.attribution);
+            Debug.Log("Imported world map pack: " + roads + " roads, " + junctions + " junctions, " + buildings + " building footprints, " + waterCount + " water features. " + doc.attribution);
             return true;
         }
 
