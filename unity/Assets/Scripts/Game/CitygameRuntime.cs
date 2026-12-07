@@ -117,6 +117,7 @@ namespace Citygame.Game
         private Vector3 homeReturnPosition;
         private PlayerHomeInterior activePlayerHomeInterior;
         private PlayerHomePortal nearbyPlayerHome;
+        private PlayerHomePortal activePlayerHomePortal;
         private PlayerHomePortal[] cityPlayerHomes = Array.Empty<PlayerHomePortal>();
         private bool shopMenuOpen;
         private BusinessSpot activeBusinessSpot;
@@ -922,6 +923,8 @@ namespace Citygame.Game
         {
             if (!save.ownsPlayerHome || nearbyPlayerHome == null || motor == null || interiorActive || playerHomeInteriorActive) return;
             homeReturnPosition = motor.transform.position;
+            activePlayerHomePortal = nearbyPlayerHome;
+            if (activePlayerHomePortal != null) activePlayerHomePortal.SetDoorOpen(true);
             Vector3 roomOrigin = new Vector3(0f, 0f, 800f);
             activePlayerHomeInterior = PlayerHomeInterior.Create(roomOrigin);
             CharacterController controller = motor.GetComponent<CharacterController>();
@@ -943,6 +946,8 @@ namespace Citygame.Game
             if (controller != null) controller.enabled = true;
             if (activePlayerHomeInterior != null) Destroy(activePlayerHomeInterior.gameObject);
             activePlayerHomeInterior = null;
+            if (activePlayerHomePortal != null) activePlayerHomePortal.SetDoorOpen(false);
+            activePlayerHomePortal = null;
             playerHomeInteriorActive = false;
             notice = "You are back outside your home.";
         }
