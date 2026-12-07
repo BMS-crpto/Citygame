@@ -93,3 +93,10 @@ GLO-90's source sampling is approximately 90 m. The 513 × 513 Unity heightmap i
 The runtime importer batches OSM road ways into mesh/collider chunks rather than creating one GameObject per road. The foundation-scene generator disables its overlapping greybox ground when the real DEM terrain loads and places the player above the sampled terrain height.
 
 Automated data generation and JSON schema validation have passed. Unity Editor visual validation and on-device Android gameplay remain outstanding; the Unity Android workflow currently cannot enter the build because a valid Unity activation secret is not configured.
+
+
+## Road junction geometry (current implementation)
+
+The runtime importer now calls `WorldMapJunctionBuilder` after batching the OSM road strips. The builder groups road endpoints in a 3 m spatial grid, collapses near-parallel directions into one approach, and creates a shared terrain-sampled paved pad only when at least three distinct approaches meet. Junction pads share one mesh, renderer and collider rather than creating one object per intersection.
+
+This is an initial topology pass, not a complete road-engineering system. It does not yet infer every mid-segment crossing, construct lane-specific turning geometry, or add sidewalks, curbs, crosswalks, traffic lights, roundabout islands, bridges or tunnels. Spatial clustering can also combine nearby endpoints that fall into the same grid cell, so visual review against the source OSM network is required before treating junction placement as production-ready.
