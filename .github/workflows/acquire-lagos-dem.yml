@@ -1,0 +1,72 @@
+name: Acquire Lagos Copernicus DEM
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [realmwide-unity-core-integration]
+    paths:
+      - "tools/download_copernicus_lagos_dem.py"
+      - ".github/workflows/acquire-lagos-dem.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out terrain pipeline
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download official Copernicus GLO-90 tile
+        run: |
+          python tools/download_copernicus_lagos_dem.py --output data/dem/lagos-glo90.tif
+
+      - name: Validate GeoTIFF and Lagos coverage
+        run: |
+          python -m pip install --disable-pip-version-check rasterio
+          python - <<'PY'
+          import json
+          import rasterio
+          from rasterio.warp import transform_bounds
+
+          path = "data/dem/lagos-glo90.tif"
+          with rasterio.open(path) as ds:
+              if ds.crs is None:
+                  raise SystemExit("DEM has no CRS")
+              bounds = transform_bounds(ds.crs, "EPSG:4326", *ds.bounds, densify_pts=21)
+              west, south, east, north = bounds
+              target = (3.30, 6.42, 3.50, 6.55)
+              if east <= target[0] or west >= target[2] or north <= target[1] or south >= target[3]:
+                  raise SystemExit(f"DEM does not intersect Lagos core bbox: {bounds}")
+              report = {
+                  "driver": ds.driver,
+                  "crs": ds.crs.to_string(),
+                  "width": ds.width,
+                  "height": ds.height,
+                  "bounds_epsg4326": bounds,
+                  "nodata": ds.nodata,
+                  "dtype": ds.dtypes[0],
+                  "target_bbox_intersects": True
+              }
+              print(json.dumps(report, indent=2))
+              with open("data/dem/lagos-glo90.validation.json", "w", encoding="utf-8") as f:
+                  json.dump(report, f, indent=2)
+          PY
+
+      - name: Publish DEM as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lagos-copernicus-glo90-dem
+          path: |
+            data/dem/lagos-glo90.tif
+            data/dem/lagos-glo90.tif.source.json
+            data/dem/lagos-glo90.validation.json
+          if-no-files-found: error
+          retention-days: 14
