@@ -45,7 +45,7 @@ def write_pgm(path, values, width, height):
     if len(values) != width * height:
         raise ValueError("sample count does not match PGM dimensions")
     with Path(path).open("wb") as stream:
-        stream.write(f"P5\\n{width} {height}\\n65535\\n".encode("ascii"))
+        stream.write(f"P5\n{width} {height}\n65535\n".encode("ascii"))
         for value in values:
             stream.write(struct.pack(">H", int(value)))
 
