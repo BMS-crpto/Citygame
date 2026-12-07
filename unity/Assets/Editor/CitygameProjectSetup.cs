@@ -23,11 +23,14 @@ namespace Citygame.Editor
             // the project owner supplies a licensed/exported Lagos GeoJSON extract.
             GameObject mapRoot = new GameObject("Lagos Map Root");
             bool realLagosLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, "LagosMapData");
+            Terrain importedTerrain = null;
             if (realLagosLoaded)
             {
-                // The imported map spans kilometres; enlarge the base ground so
-                // untagged parcels remain walkable while roads/buildings keep OSM geometry.
-                floor.transform.localScale = new Vector3(1500f, 1f, 1500f);
+                // The DEM terrain is the ground surface. Leaving the greybox
+                // plane enabled would create a huge overlapping collider and
+                // visually mask low-elevation parts of the real landscape.
+                floor.SetActive(false);
+                importedTerrain = mapRoot.GetComponentInChildren<Terrain>();
             }
             if (!realLagosLoaded)
             {
@@ -47,7 +50,14 @@ namespace Citygame.Editor
 
             GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             player.name = "Player";
-            player.transform.position = new Vector3(0f, 1.05f, 0f);
+            float spawnHeight = 1.05f;
+            if (importedTerrain != null)
+            {
+                Vector3 spawnPoint = new Vector3(0f, 0f, 0f);
+                spawnHeight = importedTerrain.SampleHeight(spawnPoint) +
+                    importedTerrain.transform.position.y + 1.05f;
+            }
+            player.transform.position = new Vector3(0f, spawnHeight, 0f);
             Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
             CharacterController controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f;
