@@ -7,9 +7,9 @@ using UnityEngine;
 namespace Citygame.World
 {
     /// <summary>
-    /// Runtime catalogue for the GLB assets already stored in this repository.
-    /// Models are fetched only when requested, so mobile devices do not download
-    /// the entire catalogue during startup.
+    /// Runtime catalogue for GLB assets staged into Unity StreamingAssets.
+    /// Models are instantiated only when requested, avoiding a full scene-load
+    /// and GPU-memory spike when the game starts.
     /// </summary>
     public static class CitygameAssetLibrary
     {
@@ -18,13 +18,11 @@ namespace Citygame.World
             public readonly string Id;
             public readonly string File;
             public readonly float TargetHeight;
-            public readonly string Url;
-            public AssetEntry(string id, string file, float targetHeight, string url = null)
+            public AssetEntry(string id, string file, float targetHeight)
             {
                 Id = id;
                 File = file;
                 TargetHeight = targetHeight;
-                Url = url;
             }
         }
 
