@@ -88,11 +88,14 @@ test('three launch countries have distinct regional profiles and initial city li
   const launch = JSON.parse(fs.readFileSync(path.join(root, 'unity/Assets/Resources/WorldRegions/LaunchCountries.json'), 'utf8'));
   assert.match(catalogCode, /TryLoadLaunchCountries/);
   assert.match(catalogCode, /IsLaunchRegion/);
+  assert.match(catalogCode, /selectedRegion\.availability !== "available"/);
   assert.equal(launch.regions.length, 3);
   assert.deepEqual(launch.regions.map(region => region.countryCode).sort(), ['GB', 'NG', 'US']);
   assert.equal(launch.regions.find(region => region.countryCode === 'NG').availability, 'available');
   assert.equal(launch.regions.find(region => region.countryCode === 'GB').availability, 'planned');
   assert.equal(launch.regions.find(region => region.countryCode === 'US').availability, 'planned');
+  const active = JSON.parse(fs.readFileSync(path.join(root, 'unity/Assets/Resources/WorldRegions/ActiveWorldRegion.json'), 'utf8'));
+  assert.equal(active.availability, 'available');
   for (const region of launch.regions) {
     for (const field of ['architectureProfileId', 'roadProfileId', 'vehicleProfileId', 'cultureProfileId', 'climateProfileId', 'languageProfileId']) {
       assert.ok(region[field], region.countryCode + ' missing ' + field);
