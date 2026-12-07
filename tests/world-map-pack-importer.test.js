@@ -29,7 +29,7 @@ test('world map importer retains DEM validation and collider generation', () => 
 });
 
 test('Unity scene uses imported map geometry before the documented fallback', () => {
-  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, activeRegion\.mapResourcePath, activeRegion\.countryCode, activeRegion\.regionId, activeRegion\.roadProfileId\)/);
+  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, activeRegion\.mapResourcePath, activeRegion\.countryCode, activeRegion\.regionId, activeRegion\.roadProfileId, activeRegion\.architectureProfileId\)/);
   assert.match(setup, /if \(!realRegionLoaded\)/);
   assert.match(setup, /LagosBlockGenerator\.Build/);
 });
@@ -124,4 +124,14 @@ test('scene setup only accepts configured launch regions and avoids applying Lag
   assert.match(setup, /WorldRegionCatalog\.IsLaunchRegion\(activeRegion\)/);
   assert.match(setup, /if \(activeRegion\.countryCode == "NG"\)\s*gameSystems\.AddComponent<LagosWeatherSystem>\(\)/);
   assert.doesNotMatch(setup, /gameSystems\.AddComponent<LagosWeatherSystem>\(\);\s*if/);
+});
+
+test('imported building shells use region-aware roofline profiles without extra detail objects', () => {
+  assert.match(importer, /architectureProfileId = null/);
+  assert.match(importer, /MakeFootprint\(root, f, building, terrain, architectureProfileId\)/);
+  assert.match(importer, /ArchitectureParapetHeight\(architectureProfileId\)/);
+  assert.match(importer, /StartsWith\("gb-"/);
+  assert.match(importer, /StartsWith\("us-"/);
+  assert.match(importer, /OSM architectural building shell/);
+  assert.match(setup, /activeRegion\.architectureProfileId/);
 });
