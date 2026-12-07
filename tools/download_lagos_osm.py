@@ -65,7 +65,6 @@ def main():
     query = f'''[out:json][timeout:180];
 (
   way["highway"]({bbox});
-  way["building"]({bbox});
   way["natural"="water"]({bbox});
   way["natural"="coastline"]({bbox});
   way["waterway"]({bbox});
