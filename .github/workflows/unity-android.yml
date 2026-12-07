@@ -44,6 +44,11 @@ jobs:
           grep -q "m_EditorVersion: 6000.0.32f1" unity/ProjectSettings/ProjectVersion.txt
           echo "Unity project structure and editor version checks passed."
 
+      - name: Run world-map and road regression tests
+        shell: bash
+        run: |
+          node --test tests/world-map-pack-builder.test.js tests/world-map-pack-importer.test.js
+
       - name: Verify Unity activation secrets are configured
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
