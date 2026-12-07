@@ -109,3 +109,10 @@ The Unity foundation scene no longer selects Lagos by hard-coded resource name. 
 To add another country/region, create a separate profile and a separately sourced map pack. Give it its own architecture/asset catalogue, road rules and traffic side, vehicle set, culture/language configuration and climate configuration. Do not reuse Lagos OSM geometry, Lagos district generation or Lagos-specific asset sets as a substitute. Shared player, networking, economy, interaction and mission systems remain common across regions.
 
 The active profile currently selects **Nigeria / Lagos** only. The catalog and identity checks are implemented, but additional country map packs and their unique content profiles have not yet been acquired or integrated. A valid profile alone does not make another country playable.
+
+
+## Three-country launch catalogue
+
+The first launch catalogue is stored in `Assets/Resources/WorldRegions/LaunchCountries.json`. It defines Nigeria (NG), the United Kingdom (GB) and the United States (US), each with separate architecture, road/traffic, vehicle, culture, climate and language profile identifiers plus initial city targets. Nigeria/Lagos is marked `available`; the UK and USA are marked `planned` until their own sourced map packs and region-specific content are integrated. The active-region loader rejects a planned region, so a profile cannot accidentally make an unfinished country appear playable. All three regions use the same shared Unity gameplay foundation; they are not separate game projects.
+
+The catalogue is configuration groundwork, not a claim that all three countries are already built. Only the Lagos map pack is currently present. The UK and USA map resources named in the catalogue are planned identifiers and do not yet exist.
