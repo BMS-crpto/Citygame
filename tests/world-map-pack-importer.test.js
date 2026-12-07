@@ -91,7 +91,7 @@ test('scene setup does not generate Lagos fallback content for another country',
 });
 
 test('map importer rejects a region pack whose country or region identity mismatches', () => {
-  assert.match(importer, /expectedCountryCode = null, string expectedRegionId = null/);
+  assert.match(importer, /expectedCountryCode = null, string expectedRegionId = null, string roadProfileId = null/);
   assert.match(importer, /doc\.countryCode, expectedCountryCode/);
   assert.match(importer, /doc\.regionId, expectedRegionId/);
   assert.match(importer, /World map country code does not match/);
