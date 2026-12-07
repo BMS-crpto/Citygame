@@ -42,7 +42,7 @@ namespace Citygame.World
             int roads = 0, buildings = 0, waterCount = 0;
             foreach (WorldMapFeature f in features)
             {
-                if (f == null || f.points == null || f.points.Length < 2) continue;
+                if (!HasFiniteGeometry(f)) continue;
                 if (f.kind == "road") { if (MakeRoad(root, f, road, terrain)) roads++; }
                 else if (f.kind == "building") { if (MakeFootprint(root, f, building, terrain)) buildings++; }
                 else if (f.kind == "water") { if (MakeFlatPolygon(root, f, water, terrain)) waterCount++; }
@@ -64,19 +64,43 @@ namespace Citygame.World
             return true;
         }
 
+        static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        static bool HasFiniteGeometry(WorldMapFeature feature)
+        {
+            if (feature == null || feature.points == null || feature.points.Length < 2)
+                return false;
+            for (int i = 0; i < feature.points.Length; i++)
+                if (!IsFinite(feature.points[i].x) || !IsFinite(feature.points[i].y))
+                    return false;
+            if (feature.elevations != null)
+            {
+                if (feature.elevations.Length != feature.points.Length)
+                    return false;
+                for (int i = 0; i < feature.elevations.Length; i++)
+                    if (!IsFinite(feature.elevations[i]))
+                        return false;
+            }
+            return true;
+        }
+
         static bool TryBuildTerrain(Transform root, WorldMapTerrainData source)
         {
             if (source == null || source.resolution < 33 || source.resolution > 513 ||
                 ((source.resolution - 1) & (source.resolution - 2)) != 0 ||
                 source.heights == null || source.heights.Length != source.resolution * source.resolution ||
+                !IsFinite(source.size.x) || !IsFinite(source.size.y) || !IsFinite(source.size.z) ||
                 source.size.x <= 0f || source.size.y <= 0f || source.size.z <= 0f) return false;
             float[,] heights = new float[source.resolution, source.resolution];
             for (int z = 0; z < source.resolution; z++)
                 for (int x = 0; x < source.resolution; x++)
                 {
                     float value = source.heights[z * source.resolution + x];
-                    if (float.IsNaN(value) || float.IsInfinity(value)) return false;
-                    heights[z, x] = Mathf.Clamp01(value);
+                    if (!IsFinite(value) || value < 0f || value > 1f) return false;
+                    heights[z, x] = value;
                 }
             TerrainData terrainData = new TerrainData();
             terrainData.heightmapResolution = source.resolution;
