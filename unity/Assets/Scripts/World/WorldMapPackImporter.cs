@@ -11,7 +11,7 @@ namespace Citygame.World
 
     public static class WorldMapPackImporter
     {
-        public static bool TryBuild(Transform parent, string resourcePath)
+        public static bool TryBuild(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null)
         {
             if (parent == null || string.IsNullOrWhiteSpace(resourcePath) ||
                 resourcePath.Contains("..") || resourcePath.StartsWith("/") || resourcePath.Contains("\\"))
@@ -22,6 +22,18 @@ namespace Citygame.World
             try { doc = JsonUtility.FromJson<WorldMapDocument>(asset.text); }
             catch (Exception e) { Debug.LogError("World map data could not be parsed: " + e.Message); return false; }
             if (doc == null) return false;
+            if (!string.IsNullOrWhiteSpace(expectedCountryCode) &&
+                !string.Equals(doc.countryCode, expectedCountryCode, StringComparison.OrdinalIgnoreCase))
+            {
+                Debug.LogError("World map country code does not match the selected region profile.");
+                return false;
+            }
+            if (!string.IsNullOrWhiteSpace(expectedRegionId) &&
+                !string.Equals(doc.regionId, expectedRegionId, StringComparison.Ordinal))
+            {
+                Debug.LogError("World map region ID does not match the selected region profile.");
+                return false;
+            }
             WorldMapFeature[] features = doc.features ?? Array.Empty<WorldMapFeature>();
 
             Shader mapShader = ResolveMapShader();
