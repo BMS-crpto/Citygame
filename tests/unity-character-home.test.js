@@ -48,3 +48,12 @@ test('vehicle mechanics track and apply engine, tyre and brake condition', () =>
   const runtime = read('unity/Assets/Scripts/Game/CitygameRuntime.cs');
   assert.match(runtime, /serviceCar\.MechanicalStatus/);
 });
+
+test('player home interior uses staged GLB props with procedural fallback', () => {
+  const library = read('unity/Assets/Scripts/World/CitygameAssetLibrary.cs');
+  const home = read('unity/Assets/Scripts/World/PlayerHomeInterior.cs');
+  assert.match(library, /public static void DressHome\(Transform root\)/);
+  for (const id of ['prop_closet', 'prop_phone', 'prop_dryer', 'prop_computer'])
+    assert.ok(library.includes('"' + id + '"'));
+  assert.match(home, /CitygameInteriorAssetDressing\.DressHome\(root\.transform\)/);
+});
