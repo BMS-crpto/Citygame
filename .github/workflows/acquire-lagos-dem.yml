@@ -7,10 +7,11 @@ on:
     paths:
       - "tools/download_copernicus_lagos_dem.py"
       - "tools/prepare_lagos_dem.py"
+      - "tools/build-lagos-unity-map-pack.js"
       - ".github/workflows/acquire-lagos-dem.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   acquire:
@@ -75,6 +76,31 @@ jobs:
           console.log(JSON.stringify(meta, null, 2));
           JS
 
+      - name: Build Unity LagosMapData resource
+        run: |
+          node tools/build-lagos-unity-map-pack.js data/dem/lagos-heightmap.pgm unity/Assets/Resources/LagosMapData.json
+          node - <<'JS'
+          const fs = require('node:fs');
+          const doc = JSON.parse(fs.readFileSync('unity/Assets/Resources/LagosMapData.json', 'utf8'));
+          if (!doc.terrain || doc.terrain.resolution !== 513 || doc.terrain.heights.length !== 513 * 513)
+            throw new Error('Unity map resource failed terrain schema validation');
+          if (!doc.features || doc.features.length !== 0)
+            throw new Error('Unexpected features in DEM-only bootstrap resource');
+          console.log('Unity terrain resource validated:', doc.terrain.resolution, 'x', doc.terrain.resolution);
+          JS
+
+      - name: Commit generated Unity terrain resource
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add unity/Assets/Resources/LagosMapData.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Copernicus Lagos DEM Unity terrain resource"
+            git push
+          else
+            echo "Unity terrain resource is already current."
+          fi
+
       - name: Publish source DEM and prepared heightmap
         uses: actions/upload-artifact@v4
         with:
@@ -85,5 +111,6 @@ jobs:
             data/dem/lagos-glo90.validation.json
             data/dem/lagos-heightmap.pgm
             data/dem/lagos-heightmap.pgm.metadata.json
+            unity/Assets/Resources/LagosMapData.json
           if-no-files-found: error
           retention-days: 14
