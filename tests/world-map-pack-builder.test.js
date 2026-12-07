@@ -35,7 +35,7 @@ test('map pack builder creates normalized terrain and preserves absolute base el
   assert.equal(document.terrain.baseElevation, 2);
   assert.equal(document.terrain.size.y, 100);
   assert.equal(document.terrain.heights[0], 1);
-  assert.equal(document.terrain.heights[1088], 0);
+  assert.equal(document.terrain.heights[1056], 0);
   assert.equal(document.countryCode, 'NG');
 });
 
