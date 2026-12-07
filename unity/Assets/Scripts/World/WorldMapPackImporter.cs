@@ -39,12 +39,12 @@ namespace Citygame.World
             Material water = Mat(new Color(.08f,.34f,.48f), mapShader);
             Material park = Mat(new Color(.20f,.38f,.20f), mapShader);
             Material building = Mat(new Color(.57f,.49f,.39f), mapShader);
-            int roads = 0, buildings = 0, waterCount = 0;
+            int roads = BuildRoads(root, features, road, terrain);
+            int buildings = 0, waterCount = 0;
             foreach (WorldMapFeature f in features)
             {
-                if (!HasFiniteGeometry(f)) continue;
-                if (f.kind == "road") { if (MakeRoad(root, f, road, terrain)) roads++; }
-                else if (f.kind == "building") { if (MakeFootprint(root, f, building, terrain)) buildings++; }
+                if (!HasFiniteGeometry(f) || f.kind == "road") continue;
+                if (f.kind == "building") { if (MakeFootprint(root, f, building, terrain)) buildings++; }
                 else if (f.kind == "water") { if (MakeFlatPolygon(root, f, water, terrain)) waterCount++; }
                 else if (f.kind == "waterline") MakeWaterLine(root, f, water, terrain);
                 else if (f.kind == "park") MakeFlatPolygon(root, f, park, terrain);
@@ -152,36 +152,71 @@ namespace Citygame.World
             return true;
         }
 
-        static bool MakeRoad(Transform root, WorldMapFeature f, Material material, Terrain terrain)
+        // OSM contains many short road ways. Creating one GameObject and
+        // MeshCollider per way would produce tens of thousands of objects and
+        // overwhelm mobile scene loading. Batch road geometry into bounded
+        // mesh chunks while preserving each way's independent triangle strips.
+        static int BuildRoads(Transform root, WorldMapFeature[] features, Material material, Terrain terrain)
         {
-            int n = f.points.Length;
-            float halfWidth = Mathf.Clamp(f.width, 2f, 18f) * .5f;
-            Vector3[] vertices = new Vector3[n * 2];
-            int[] triangles = new int[(n - 1) * 6];
-            for (int i = 0; i < n; i++)
+            const int maxChunkVertices = 60000;
+            List<Vector3> vertices = new List<Vector3>(maxChunkVertices);
+            List<int> triangles = new List<int>(maxChunkVertices * 3);
+            int roads = 0;
+            int chunkIndex = 0;
+
+            Action flush = () =>
             {
-                Vector2 before = f.points[Mathf.Max(0, i - 1)];
-                Vector2 after = f.points[Mathf.Min(n - 1, i + 1)];
-                Vector2 tangent = (after - before).normalized;
-                Vector2 side = new Vector2(-tangent.y, tangent.x) * halfWidth;
-                float elevation = f.elevations != null && f.elevations.Length == n ? f.elevations[i] : 0f;
-                float roadY = (f.elevations != null && f.elevations.Length == n ? elevation : TerrainHeightAt(root, terrain, f.points[i].x, f.points[i].y)) + .035f;
-                vertices[i * 2] = new Vector3(f.points[i].x + side.x, roadY, f.points[i].y + side.y);
-                vertices[i * 2 + 1] = new Vector3(f.points[i].x - side.x, roadY, f.points[i].y - side.y);
-                if (i == n - 1) continue;
-                int t = i * 6, v = i * 2;
-                triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
-                triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
+                if (vertices.Count == 0 || triangles.Count == 0) return;
+                Mesh mesh = new Mesh { name = "Batched OSM road surfaces " + chunkIndex };
+                mesh.vertices = vertices.ToArray();
+                mesh.triangles = triangles.ToArray();
+                mesh.RecalculateNormals();
+                GameObject go = new GameObject("OSM Roads • Batch " + chunkIndex);
+                go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = material;
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                chunkIndex++;
+                vertices.Clear();
+                triangles.Clear();
+            };
+
+            foreach (WorldMapFeature feature in features)
+            {
+                if (feature == null || feature.kind != "road" || !HasFiniteGeometry(feature))
+                    continue;
+                int count = feature.points.Length;
+                if (count * 2 > maxChunkVertices)
+                    continue;
+                if (vertices.Count + count * 2 > maxChunkVertices)
+                    flush();
+
+                int firstVertex = vertices.Count;
+                float halfWidth = Mathf.Clamp(feature.width, 2f, 18f) * 0.5f;
+                for (int i = 0; i < count; i++)
+                {
+                    Vector2 before = feature.points[Mathf.Max(0, i - 1)];
+                    Vector2 after = feature.points[Mathf.Min(count - 1, i + 1)];
+                    Vector2 tangent = (after - before).normalized;
+                    Vector2 side = new Vector2(-tangent.y, tangent.x) * halfWidth;
+                    Vector2 point = feature.points[i];
+                    float roadY = feature.elevations != null && feature.elevations.Length == count
+                        ? feature.elevations[i]
+                        : TerrainHeightAt(root, terrain, point.x, point.y);
+                    roadY += 0.035f;
+                    vertices.Add(new Vector3(point.x + side.x, roadY, point.y + side.y));
+                    vertices.Add(new Vector3(point.x - side.x, roadY, point.y - side.y));
+
+                    if (i == count - 1) continue;
+                    int v = firstVertex + i * 2;
+                    triangles.Add(v); triangles.Add(v + 2); triangles.Add(v + 1);
+                    triangles.Add(v + 1); triangles.Add(v + 2); triangles.Add(v + 3);
+                }
+                roads++;
             }
-            Mesh mesh = new Mesh { name = "OSM drivable road surface" };
-            if (!SetMeshIndexFormat(mesh, vertices.Length)) { UnityEngine.Object.Destroy(mesh); return false; }
-            mesh.vertices = vertices; mesh.triangles = triangles; mesh.RecalculateNormals();
-            GameObject go = new GameObject(string.IsNullOrEmpty(f.name) ? "OSM road" : f.name);
-            go.transform.SetParent(root, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = material;
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            return true;
+
+            flush();
+            return roads;
         }
 
         static void MakeWaterLine(Transform root, WorldMapFeature f, Material material, Terrain terrain)
