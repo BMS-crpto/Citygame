@@ -29,7 +29,7 @@ test('world map importer retains DEM validation and collider generation', () => 
 });
 
 test('Unity scene uses imported map geometry before the documented fallback', () => {
-  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, activeRegion\.mapResourcePath\)/);
+  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, activeRegion\.mapResourcePath, activeRegion\.countryCode, activeRegion\.regionId\)/);
   assert.match(setup, /if \(!realLagosLoaded\)/);
   assert.match(setup, /LagosBlockGenerator\.Build/);
 });
@@ -72,4 +72,12 @@ test('scene setup does not generate Lagos fallback content for another country',
   assert.match(setup, /if \(activeRegion\.countryCode == "NG"\)/);
   assert.match(setup, /No foreign-region Lagos fallback will be generated/);
   assert.match(setup, /WorldRegionCatalog\.TryLoadActive/);
+});
+
+test('map importer rejects a region pack whose country or region identity mismatches', () => {
+  assert.match(importer, /expectedCountryCode = null, string expectedRegionId = null/);
+  assert.match(importer, /doc\.countryCode, expectedCountryCode/);
+  assert.match(importer, /doc\.regionId, expectedRegionId/);
+  assert.match(importer, /World map country code does not match/);
+  assert.match(importer, /World map region ID does not match/);
 });
