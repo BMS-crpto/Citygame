@@ -37,7 +37,6 @@ namespace Citygame.World
             region = null;
             TextAsset asset = Resources.Load<TextAsset>(ActiveRegionResource);
             if (asset == null) return false;
-
             try { region = JsonUtility.FromJson<WorldRegionDefinition>(asset.text); }
             catch (Exception exception)
             {
@@ -45,7 +44,6 @@ namespace Citygame.World
                 region = null;
                 return false;
             }
-
             if (!IsValidRegion(region))
             {
                 Debug.LogError("Active world-region configuration is missing required identity or contains an unsafe map resource path.");
@@ -60,13 +58,11 @@ namespace Citygame.World
             regions = Array.Empty<WorldRegionDefinition>();
             TextAsset asset = Resources.Load<TextAsset>(LaunchCountriesResource);
             if (asset == null) return false;
-
             try
             {
                 WorldRegionCatalogDocument document = JsonUtility.FromJson<WorldRegionCatalogDocument>(asset.text);
                 if (document == null || document.regions == null || document.regions.Length < 3)
                     return false;
-
                 HashSet<string> countryCodes = new HashSet<string>(StringComparer.Ordinal);
                 HashSet<string> regionIds = new HashSet<string>(StringComparer.Ordinal);
                 foreach (WorldRegionDefinition region in document.regions)
@@ -78,7 +74,6 @@ namespace Citygame.World
                         region.initialCities == null || region.initialCities.Length == 0)
                         return false;
                 }
-
                 regions = document.regions;
                 return true;
             }
@@ -92,11 +87,12 @@ namespace Citygame.World
         public static bool IsLaunchRegion(WorldRegionDefinition selectedRegion)
         {
             WorldRegionDefinition[] regions;
-            if (!IsValidRegion(selectedRegion) || !TryLoadLaunchCountries(out regions))
+            if (!IsValidRegion(selectedRegion) || selectedRegion.availability != "available" ||
+                !TryLoadLaunchCountries(out regions))
                 return false;
-
             foreach (WorldRegionDefinition region in regions)
-                if (region.countryCode == selectedRegion.countryCode &&
+                if (region.availability == "available" &&
+                    region.countryCode == selectedRegion.countryCode &&
                     region.regionId == selectedRegion.regionId &&
                     region.mapResourcePath == selectedRegion.mapResourcePath)
                     return true;
