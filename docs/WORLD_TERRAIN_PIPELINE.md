@@ -51,7 +51,7 @@ python tools/download_lagos_osm.py lagos-osm.geojson 6.42 3.30 6.55 3.50
 python tools/convert_lagos_osm.py lagos-osm.geojson lagos-osm-map.json
 ```
 
-Use the metadata values—not example numbers—to build one combined map pack. Set `sizeX` to `max_x - min_x`, `sizeZ` to `max_z - min_z`, and use the metadata minimum/maximum elevations. Set the origin to `6.5244` and `3.3792`. Supply the OSM document through `--features`; the builder verifies that both sources share the same origin and preserves the road/building/water features:
+Use the metadata values—not example numbers—to build one combined map pack. Set `sizeX` to `max_x - min_x`, `sizeZ` to `max_z - min_z`, and use the metadata minimum/maximum elevations. Set the origin to `6.5244` and `3.3792`. Supply the OSM document through `--features`; the builder verifies that both sources share the same origin. The generic map-pack builder preserves supplied features; the mobile Lagos bootstrap builder currently selects roads, water, waterways and parks only. Building footprints are deliberately deferred until a batched/instanced building renderer is available:
 
 ```sh
 node scripts/build-world-map-pack.js --input lagos-core.pgm \
@@ -77,3 +77,19 @@ Use the exact min_x, min_z, max_x, max_z, and elevation values from the preparat
 ## Quality gates
 
 Run `node --test` for converter and regression tests. In Unity, run **Citygame → World Tools → Validate Map Packs** before generating the foundation scene. The validator checks metadata, 2^n+1 dimensions, sample count, normalized sample range and finite base elevation. A valid map pack still requires a Unity Editor scene/visual check; automated data validation is not proof of visual correctness.
+
+## Current Lagos integration
+
+The active `realmwide-unity-core-integration` branch now contains the acquired Copernicus GLO-90 tile prepared as a 513 × 513 Unity heightmap and combined with aligned OpenStreetMap geometry in `unity/Assets/Resources/LagosMapData.json`.
+
+The current validated map pack contains:
+- 263,169 normalized DEM height samples over approximately 22.12 km × 14.45 km.
+- 18,241 road ways, 673 waterway/coastline lines, 29 water polygons and 153 park/green-space polygons.
+- A shared local coordinate frame centred at 6.5244° N, 3.3792° E.
+- Copernicus DEM and OpenStreetMap attribution metadata.
+
+GLO-90's source sampling is approximately 90 m. The 513 × 513 Unity heightmap is a resampled grid for the terrain renderer; it does not create new source detail beyond the original DEM.
+
+The runtime importer batches OSM road ways into mesh/collider chunks rather than creating one GameObject per road. The foundation-scene generator disables its overlapping greybox ground when the real DEM terrain loads and places the player above the sampled terrain height.
+
+Automated data generation and JSON schema validation have passed. Unity Editor visual validation and on-device Android gameplay remain outstanding; the Unity Android workflow currently cannot enter the build because a valid Unity activation secret is not configured.
