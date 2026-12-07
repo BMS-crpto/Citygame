@@ -158,10 +158,14 @@ namespace Citygame.Editor
             if (terrain.size.x <= 0f || terrain.size.y <= 0f || terrain.size.z <= 0f ||
                 float.IsNaN(terrain.size.x) || float.IsNaN(terrain.size.y) || float.IsNaN(terrain.size.z) ||
                 float.IsInfinity(terrain.size.x) || float.IsInfinity(terrain.size.y) || float.IsInfinity(terrain.size.z) ||
-                float.IsNaN(terrain.baseElevation) || float.IsInfinity(terrain.baseElevation))
+                float.IsNaN(terrain.baseElevation) || float.IsInfinity(terrain.baseElevation) ||
+                float.IsNaN(terrain.origin.x) || float.IsInfinity(terrain.origin.x) ||
+                float.IsNaN(terrain.origin.y) || float.IsInfinity(terrain.origin.y))
                 issues.Add("Terrain world size must contain finite positive X, Y and Z dimensions.");
 
             bool baseElevationValid = !float.IsNaN(terrain.baseElevation) && !float.IsInfinity(terrain.baseElevation);
+            bool originValid = !float.IsNaN(terrain.origin.x) && !float.IsInfinity(terrain.origin.x) &&
+                !float.IsNaN(terrain.origin.y) && !float.IsInfinity(terrain.origin.y);
             int expected = resolutionValid ? resolution * resolution : -1;
             if (terrain.heights == null || expected < 0 || terrain.heights.Length != expected)
             {
@@ -182,7 +186,7 @@ namespace Citygame.Editor
             return resolutionValid && terrain.size.x > 0f && terrain.size.y > 0f && terrain.size.z > 0f &&
                 !float.IsNaN(terrain.size.x) && !float.IsNaN(terrain.size.y) && !float.IsNaN(terrain.size.z) &&
                 !float.IsInfinity(terrain.size.x) && !float.IsInfinity(terrain.size.y) && !float.IsInfinity(terrain.size.z) &&
-                baseElevationValid;
+                baseElevationValid && originValid;
         }
     }
 }
