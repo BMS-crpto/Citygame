@@ -6,6 +6,7 @@ on:
     branches: [realmwide-unity-core-integration]
     paths:
       - "tools/download_copernicus_lagos_dem.py"
+      - "tools/prepare_lagos_dem.py"
       - ".github/workflows/acquire-lagos-dem.yml"
 
 permissions:
@@ -30,7 +31,7 @@ jobs:
 
       - name: Validate GeoTIFF and Lagos coverage
         run: |
-          python -m pip install --disable-pip-version-check rasterio
+          python -m pip install --disable-pip-version-check rasterio numpy
           python - <<'PY'
           import json
           import rasterio
@@ -60,7 +61,20 @@ jobs:
                   json.dump(report, f, indent=2)
           PY
 
-      - name: Publish DEM as a workflow artifact
+      - name: Prepare Unity heightmap on the exact Lagos world grid
+        run: |
+          python tools/prepare_lagos_dem.py data/dem/lagos-glo90.tif data/dem/lagos-heightmap.pgm --resolution 513
+          node - <<'JS'
+          const fs = require('node:fs');
+          const pgm = fs.readFileSync('data/dem/lagos-heightmap.pgm');
+          if (pgm.subarray(0, 2).toString('ascii') !== 'P5') throw new Error('Invalid PGM magic');
+          if (pgm.length < 513 * 513 * 2) throw new Error('Heightmap payload is incomplete');
+          const meta = JSON.parse(fs.readFileSync('data/dem/lagos-heightmap.pgm.metadata.json', 'utf8'));
+          if (meta.resolution !== 513 || meta.sample_count !== 513 * 513) throw new Error('Unexpected heightmap metadata');
+          console.log(JSON.stringify(meta, null, 2));
+          JS
+
+      - name: Publish source DEM and prepared heightmap
         uses: actions/upload-artifact@v4
         with:
           name: lagos-copernicus-glo90-dem
@@ -68,5 +82,7 @@ jobs:
             data/dem/lagos-glo90.tif
             data/dem/lagos-glo90.tif.source.json
             data/dem/lagos-glo90.validation.json
+            data/dem/lagos-heightmap.pgm
+            data/dem/lagos-heightmap.pgm.metadata.json
           if-no-files-found: error
           retention-days: 14
