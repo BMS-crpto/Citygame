@@ -31,3 +31,10 @@ test('scene setup documents missing source map data and keeps fallback explicit'
   assert.match(setup, /Real Lagos map data is not installed/);
   assert.match(setup, /fallback greybox/);
 });
+
+test('runtime importer rejects invalid normalized height samples and malformed feature coordinates', () => {
+  const importer = fs.readFileSync(path.join(root, 'unity/Assets/Scripts/World/WorldMapPackImporter.cs'), 'utf8');
+  assert.match(importer, /value < 0f \|\| value > 1f/);
+  assert.match(importer, /HasFiniteGeometry\(f\)/);
+  assert.match(importer, /feature\.elevations\.Length != feature\.points\.Length/);
+});
