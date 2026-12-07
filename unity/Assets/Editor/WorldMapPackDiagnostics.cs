@@ -24,7 +24,7 @@ namespace Citygame.Editor
             foreach (string guid in guids)
             {
                 string assetPath = AssetDatabase.GUIDToAssetPath(guid);
-                if (!assetPath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                if (!IsMapPackPath(assetPath))
                     continue;
 
                 inspected++;
@@ -52,6 +52,14 @@ namespace Citygame.Editor
 
             Debug.Log("[REALMWIDE MAP QA] Complete. Inspected " + inspected +
                 ", valid " + valid + ", invalid " + invalid + ".");
+        }
+
+        private static bool IsMapPackPath(string assetPath)
+        {
+            string fileName = Path.GetFileName(assetPath);
+            return fileName.EndsWith("MapData.json", StringComparison.OrdinalIgnoreCase) ||
+                fileName.EndsWith("WorldMap.json", StringComparison.OrdinalIgnoreCase) ||
+                fileName.EndsWith(".worldmap.json", StringComparison.OrdinalIgnoreCase);
         }
 
         internal static List<string> Validate(string json)
@@ -169,7 +177,9 @@ namespace Citygame.Editor
                 }
             }
 
-            return resolutionValid && terrain.size.x > 0f && terrain.size.y > 0f && terrain.size.z > 0f;
+            return resolutionValid && terrain.size.x > 0f && terrain.size.y > 0f && terrain.size.z > 0f &&
+                !float.IsNaN(terrain.size.x) && !float.IsNaN(terrain.size.y) && !float.IsNaN(terrain.size.z) &&
+                !float.IsInfinity(terrain.size.x) && !float.IsInfinity(terrain.size.y) && !float.IsInfinity(terrain.size.z);
         }
     }
 }
