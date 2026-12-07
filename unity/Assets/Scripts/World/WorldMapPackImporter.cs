@@ -261,6 +261,7 @@ namespace Citygame.World
                 go.transform.SetParent(root, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterial = sidewalkMaterial;
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 walkChunk++;
                 walkVertices.Clear();
                 walkTriangles.Clear();
@@ -390,14 +391,14 @@ namespace Citygame.World
             vertices.Add(new Vector3(outerA.x, yA + kerbHeight, outerA.y));
             vertices.Add(new Vector3(innerB.x, yB + kerbHeight, innerB.y));
             vertices.Add(new Vector3(outerB.x, yB + kerbHeight, outerB.y));
-            triangles.Add(first); triangles.Add(first + 2); triangles.Add(first + 1);
-            triangles.Add(first + 1); triangles.Add(first + 2); triangles.Add(first + 3);
+            triangles.Add(first); triangles.Add(first + 1); triangles.Add(first + 2);
+            triangles.Add(first + 1); triangles.Add(first + 3); triangles.Add(first + 2);
 
             // Raised inner kerb face, kept in the same batched mesh.
             vertices.Add(new Vector3(innerA.x, yA, innerA.y));
             vertices.Add(new Vector3(innerB.x, yB, innerB.y));
-            triangles.Add(first + 4); triangles.Add(first + 5); triangles.Add(first);
-            triangles.Add(first); triangles.Add(first + 5); triangles.Add(first + 2);
+            triangles.Add(first + 4); triangles.Add(first); triangles.Add(first + 5);
+            triangles.Add(first + 5); triangles.Add(first); triangles.Add(first + 2);
         }
 
         static void MakeWaterLine(Transform root, WorldMapFeature f, Material material, Terrain terrain)
