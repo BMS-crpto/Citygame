@@ -542,6 +542,15 @@ namespace Citygame.World
             binder.Configure(id);
         }
 
+        public static void DressHome(Transform root)
+        {
+            if (root == null) return;
+            Place(root, "prop_closet", "Bedroom wardrobe GLB", new Vector3(8.6f, 0f, 1f));
+            Place(root, "prop_phone", "Living room smartphone", new Vector3(-4.2f, 0.58f, -0.4f));
+            Place(root, "prop_dryer", "Bathroom hair dryer", new Vector3(8.8f, 0f, -5.5f), 90f);
+            Place(root, "prop_computer", "Garage workbench computer", new Vector3(16.2f, 0.85f, 1.3f), 180f);
+        }
+
         public static void Dress(Transform root, BusinessCategory category)
         {
             if (root == null) return;
