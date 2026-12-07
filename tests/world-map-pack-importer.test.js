@@ -32,3 +32,4 @@ test('Unity scene uses imported map geometry before the documented fallback', ()
   assert.match(setup, /if \(!realLagosLoaded\)/);
   assert.match(setup, /LagosBlockGenerator\.Build/);
 });
+\n  assert.match(importer, /source\\.baseElevation/);
