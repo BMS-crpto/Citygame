@@ -7,7 +7,7 @@ namespace Citygame.World
 {
     [Serializable] public class WorldMapDocument { public string regionId; public string countryCode; public string source; public string attribution; public float originLat; public float originLon; public WorldMapTerrainData terrain; public WorldMapFeature[] features; }
     [Serializable] public class WorldMapFeature { public string kind; public string name; public string roadClass; public float width; public float height; public Vector2[] points; public float[] elevations; }
-    [Serializable] public class WorldMapTerrainData { public int resolution; public Vector3 size; public float[] heights; }
+    [Serializable] public class WorldMapTerrainData { public int resolution; public Vector3 size; public float baseElevation; public float[] heights; }
 
     public static class WorldMapPackImporter
     {
@@ -93,6 +93,7 @@ namespace Citygame.World
                 ((source.resolution - 1) & (source.resolution - 2)) != 0 ||
                 source.heights == null || source.heights.Length != source.resolution * source.resolution ||
                 !IsFinite(source.size.x) || !IsFinite(source.size.y) || !IsFinite(source.size.z) ||
+                !IsFinite(source.baseElevation) ||
                 source.size.x <= 0f || source.size.y <= 0f || source.size.z <= 0f) return false;
             float[,] heights = new float[source.resolution, source.resolution];
             for (int z = 0; z < source.resolution; z++)
@@ -109,7 +110,7 @@ namespace Citygame.World
             GameObject terrainObject = Terrain.CreateTerrainGameObject(terrainData);
             terrainObject.name = "Imported DEM Terrain";
             terrainObject.transform.SetParent(root, false);
-            terrainObject.transform.localPosition = Vector3.zero;
+            terrainObject.transform.localPosition = new Vector3(0f, source.baseElevation, 0f);
             terrainObject.GetComponent<TerrainCollider>().terrainData = terrainData;
             return true;
         }
