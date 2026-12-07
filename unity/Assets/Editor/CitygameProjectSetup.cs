@@ -27,7 +27,7 @@ namespace Citygame.Editor
             floor.name = activeRegion.displayName + " Fallback Ground";
             floor.transform.localScale = new Vector3(40f, 1f, 40f);
             GameObject mapRoot = new GameObject(activeRegion.displayName + " World Map Root");
-            bool realRegionLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, activeRegion.mapResourcePath, activeRegion.countryCode, activeRegion.regionId);
+            bool realRegionLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, activeRegion.mapResourcePath, activeRegion.countryCode, activeRegion.regionId, activeRegion.roadProfileId);
             Terrain importedTerrain = null;
             if (realRegionLoaded)
             {
