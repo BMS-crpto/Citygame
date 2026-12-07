@@ -15,7 +15,7 @@ test('world map QA exposes an editor validation command', () => {
   assert.match(diagnostics, /Citygame\/World Tools\/Validate Map Packs/);
   assert.match(diagnostics, /AssetDatabase\.FindAssets/);
   assert.match(diagnostics, /IsMapPackPath/);
-  assert.match(diagnostics, /MapData\\.json/);
+  assert.match(diagnostics, /MapData\.json/);
 });
 
 test('world map QA refuses to pretend missing DEM data is real terrain', () => {
