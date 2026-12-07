@@ -45,4 +45,6 @@ test('vehicle mechanics track and apply engine, tyre and brake condition', () =>
   assert.match(vehicle, /tyreConditionPercent = Mathf\.Max\(0f, tyreConditionPercent - distance/);
   assert.match(vehicle, /float brakePower = Mathf\.Lerp/);
   assert.match(vehicle, /public void Repair\(\)[\s\S]*?brakeConditionPercent = 100f/);
+  const runtime = read('unity/Assets/Scripts/Game/CitygameRuntime.cs');
+  assert.match(runtime, /serviceCar\.MechanicalStatus/);
 });
