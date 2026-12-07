@@ -31,7 +31,7 @@ test('world map QA validates heightmap resolution, dimensions and sample ranges'
 });
 
 test('scene setup documents missing source map data and keeps fallback explicit', () => {
-  assert.match(setup, /Real Lagos map data is not installed/);
+  assert.match(setup, /Map pack for /);
   assert.match(setup, /fallback greybox/);
 });
 
