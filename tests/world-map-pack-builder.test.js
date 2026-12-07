@@ -46,3 +46,11 @@ test('map pack builder rejects unsupported dimensions, incomplete metadata and i
   assert.throws(() => buildMapPack(pgm, { ...options, attribution: '' }), /attribution/);
   assert.throws(() => buildMapPack(pgm, { ...options, originLat: '91' }), /finite and valid/);
 });
+
+
+test('map pack builder preserves OSM features when terrain and feature origins match', () => {
+  const pgm = parsePgm(makePgm(33, 33, 255, Array(1089).fill(127)));
+  const feature = { kind: 'road', name: 'Test Road', points: [{ x: 0, y: 0 }, { x: 10, y: 10 }] };
+  const document = buildMapPack(pgm, { ...options, features: [feature] });
+  assert.deepEqual(document.features, [feature]);
+});
