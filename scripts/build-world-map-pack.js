@@ -71,7 +71,9 @@ function buildMapPack(pgm, options) {
   const sizeZ = Number(options.sizeZ);
   const originLat = Number(options.originLat);
   const originLon = Number(options.originLon);
-  const values = [minElevation, maxElevation, sizeX, sizeZ, originLat, originLon];
+  const terrainOriginX = Number(options.terrainOriginX || 0);
+  const terrainOriginZ = Number(options.terrainOriginZ || 0);
+  const values = [minElevation, maxElevation, sizeX, sizeZ, originLat, originLon, terrainOriginX, terrainOriginZ];
   if (!values.every(Number.isFinite) || Math.abs(minElevation) > 100000 || Math.abs(maxElevation) > 100000 ||
       maxElevation <= minElevation || maxElevation - minElevation > 100000 ||
       sizeX <= 0 || sizeZ <= 0 || sizeX > 1000000 || sizeZ > 1000000 ||
@@ -99,6 +101,7 @@ function buildMapPack(pgm, options) {
       resolution,
       size: { x: sizeX, y: maxElevation - minElevation, z: sizeZ },
       baseElevation: minElevation,
+      origin: { x: terrainOriginX, y: terrainOriginZ },
       heights
     },
     features: Array.isArray(options.features) ? options.features : []
@@ -123,7 +126,7 @@ function parseArgs(argv) {
 function main(argv) {
   const options = parseArgs(argv);
   if (!options.input || !options.output)
-    throw new Error('Usage: node scripts/build-world-map-pack.js --input terrain.pgm --output LagosMapData.json --regionId lagos --countryCode NG --source "Copernicus DEM GLO-90" --attribution "Copernicus DEM / Open-Meteo" --minElevation 0 --maxElevation 100 --sizeX 4608 --sizeZ 4608 --originLat 6.5244 --originLon 3.3792 [--features OSMMapData.json]');
+    throw new Error('Usage: node scripts/build-world-map-pack.js --input terrain.pgm --output LagosMapData.json --regionId lagos --countryCode NG --source "Copernicus DEM GLO-90" --attribution "Copernicus DEM / Open-Meteo" --minElevation 0 --maxElevation 100 --sizeX 4608 --sizeZ 4608 --originLat 6.5244 --originLon 3.3792 --terrainOriginX MIN_X --terrainOriginZ MIN_Z [--features OSMMapData.json]');
   const input = path.resolve(options.input);
   const output = path.resolve(options.output);
   const pgm = parsePgm(fs.readFileSync(input));
