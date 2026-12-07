@@ -76,6 +76,7 @@ namespace Citygame.Game
         private int companyPageOffset;
         private Vector2 phoneScroll;
         private string activePhoneApp = "Home";
+        private string phoneModel = "iPhone 18 Pro";
         private string socialDraft = "";
         private string socialReplyDraft = "";
         private int replyTarget = -1;
@@ -89,6 +90,7 @@ namespace Citygame.Game
         {
             motor = FindObjectOfType<ThirdPersonMotor>();
             dayNight = FindObjectOfType<DayNightCycle>();
+            phoneModel = PlayerPrefs.GetString("citygame.phoneModel", "iPhone 18 Pro");
             RefreshCityObjects();
             Load();
         }
@@ -378,7 +380,7 @@ namespace Citygame.Game
             GUI.color = activePhoneApp == "Home" ? Color.white : new Color(0.08f, 0.1f, 0.14f);
             float topBar = 34f;
             GUI.Label(new Rect(screen.x + 12f, screen.y + 5f, screen.width * 0.55f, 24f),
-                dayNight != null ? dayNight.ClockText : "9:41");
+                phoneModel + "  ·  " + (dayNight != null ? dayNight.ClockText : "9:41"));
             GUI.Label(new Rect(screen.xMax - 92f, screen.y + 5f, 80f, 24f), "●●●  Wi-Fi  ▰");
             GUI.color = Color.white;
 
@@ -628,7 +630,18 @@ namespace Citygame.Game
                 else if (activePhoneApp == "Settings")
                 {
                     GUI.Label(new Rect(x, y, w, 30f), "PHONE SETTINGS"); y += 34f;
-                    GUI.Label(new Rect(x, y, w, 52f), "Display: responsive\nOrientation: portrait / landscape"); y += 58f;
+                    GUI.Label(new Rect(x, y, w, 48f), "Current device: " + phoneModel + "\nChoose your in-game phone design."); y += 54f;
+                    if (GUI.Button(new Rect(x, y, w, 42f), "Change phone model"))
+                    {
+                        string[] devices = { "iPhone 18 Pro", "iPhone 18 Pro Max", "Galaxy Ultra", "Tecno Phantom" };
+                        int current = System.Array.IndexOf(devices, phoneModel);
+                        phoneModel = devices[(current + 1 + devices.Length) % devices.Length];
+                        PlayerPrefs.SetString("citygame.phoneModel", phoneModel);
+                        PlayerPrefs.Save();
+                        notice = "Phone design changed to " + phoneModel + ".";
+                    }
+                    y += 50f;
+                    GUI.Label(new Rect(x, y, w, 40f), "Display: responsive\nOrientation: portrait / landscape"); y += 46f;
                     GUI.Label(new Rect(x, y, w, 28f), "Graphics quality: " + QualitySettings.names[QualitySettings.GetQualityLevel()]); y += 32f;
                     if (GUI.Button(new Rect(x, y, w, 42f), "Change graphics quality"))
                     {

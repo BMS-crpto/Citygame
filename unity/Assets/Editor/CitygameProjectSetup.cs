@@ -14,6 +14,10 @@ namespace Citygame.Editor
         [MenuItem("Citygame/Create Foundation Scene")]
         public static void CreateFoundationScene()
         {
+            // Stage the real player GLBs before the scene is generated. The
+            // character loader reads these from StreamingAssets at runtime.
+            CitygameCharacterAssetPipeline.ImportExistingPlayerCharacters();
+
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
             floor.name = "Lagos Greybox Ground";
@@ -25,8 +29,6 @@ namespace Citygame.Editor
             bool realLagosLoaded = LagosRealMapImporter.TryBuild(mapRoot.transform);
             if (realLagosLoaded)
             {
-                // The imported map spans kilometres; enlarge the base ground so
-                // untagged parcels remain walkable while roads/buildings keep OSM geometry.
                 floor.transform.localScale = new Vector3(1500f, 1f, 1500f);
             }
             if (!realLagosLoaded)
@@ -45,15 +47,16 @@ namespace Citygame.Editor
                 Debug.LogWarning("Real Lagos map data is not installed. Add Assets/Resources/LagosMapData.json generated from an OSM GeoJSON extract, then recreate the scene.");
             }
 
-            GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            player.name = "Player";
+            // The CharacterController is the invisible gameplay root. The
+            // player is rendered by the imported Male/Female GLB, not a capsule.
+            GameObject player = new GameObject("Player");
             player.transform.position = new Vector3(0f, 1.05f, 0f);
-            Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
             CharacterController controller = player.AddComponent<CharacterController>();
             controller.height = 1.8f;
             controller.radius = 0.38f;
             controller.center = Vector3.zero;
             player.AddComponent<ThirdPersonMotor>();
+            player.AddComponent<CitygameCharacterVisuals>();
 
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
@@ -83,8 +86,6 @@ namespace Citygame.Editor
             const string scenePath = "Assets/Scenes/CitygameFoundation.unity";
             EditorSceneManager.SaveScene(scene, scenePath);
 
-            // Keep the generated playable scene in the Unity player build list.
-            // Preserve any additional scenes already configured by the project.
             List<EditorBuildSettingsScene> buildScenes = new List<EditorBuildSettingsScene>(
                 EditorBuildSettings.scenes ?? new EditorBuildSettingsScene[0]);
             bool sceneRegistered = false;
@@ -101,7 +102,7 @@ namespace Citygame.Editor
             EditorBuildSettings.scenes = buildScenes.ToArray();
             AssetDatabase.SaveAssets();
             Selection.activeGameObject = player;
-            Debug.Log("Citygame scene generated with touch controls, business systems, local save and dynamic day/night lighting.");
+            Debug.Log("Citygame foundation scene generated with imported player visuals, mobile controls, business systems, local save and dynamic day/night lighting.");
         }
     }
 }

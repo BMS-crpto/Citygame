@@ -823,3 +823,83 @@ test('browser gameplay E2E stabilizes cosmetic motion and uses a verified Play h
   assert.match(e2e, /playHitTest\.receivesClick/);
   assert.match(e2e, /playTarget\.click\(\{\s*timeout:\s*10000,\s*force:\s*true\s*\}\)/);
 });
+
+
+test('Unity ambient pedestrians use curated human GLBs instead of visible capsule placeholders', () => {
+  const npc = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameNpcVisuals.cs'), 'utf8');
+  const pipeline = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Editor', 'CitygameCharacterAssetPipeline.cs'), 'utf8');
+  const generator = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'LagosBlockGenerator.cs'), 'utf8');
+  for (const model of ['man.glb', 'woman.glb', 'businessman.glb', 'suit.glb', 'punk.glb', 'Male.glb', 'Female.glb']) {
+    assert.ok(npc.includes('"' + model + '"'), 'NPC catalogue is missing ' + model);
+    assert.ok(pipeline.includes('"' + model + '"'), 'asset intake is missing ' + model);
+  }
+  assert.match(npc, /await importer\.Load\(uri\)/);
+  assert.match(npc, /InstantiateMainSceneAsync/);
+  assert.match(generator, /GetComponent<Renderer>\(\)\.enabled = false;[\s\S]*?AddComponent<CitygameNpcVisuals>/);
+});
+
+
+test('Unity NPC GLB loading cancels delayed and in-flight work when a pedestrian is destroyed', () => {
+  const npc = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameNpcVisuals.cs'), 'utf8');
+  assert.match(npc, /using System\.Threading;/);
+  assert.match(npc, /CancellationTokenSource/);
+  assert.match(npc, /Task\.Delay\([^;]*,\s*token\)/);
+  assert.match(npc, /token\.IsCancellationRequested/);
+  assert.match(npc, /catch \(OperationCanceledException\)/);
+  assert.match(npc, /loadCancellation\.Cancel\(\)/);
+  assert.match(npc, /if \(this == null \|\| token\.IsCancellationRequested\)/);
+});
+
+
+test('Unity road vehicles have a separate Rigidbody and WheelCollider physics foundation', () => {
+  const vehicle = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameWheelVehiclePhysics.cs'), 'utf8');
+  assert.match(vehicle, /RequireComponent\(typeof\(Rigidbody\)\)/);
+  assert.match(vehicle, /WheelCollider/);
+  assert.match(vehicle, /motorTorque/);
+  assert.match(vehicle, /brakeTorque/);
+  assert.match(vehicle, /steerAngle/);
+  assert.match(vehicle, /GetWorldPose/);
+  assert.match(vehicle, /ApplyAntiRoll/);
+  assert.match(vehicle, /SetDriveInput/);
+});
+
+test('Unity aircraft have a separate arcade flight dynamics controller', () => {
+  const aircraft = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameAircraftController.cs'), 'utf8');
+  assert.match(aircraft, /RequireComponent\(typeof\(Rigidbody\)\)/);
+  assert.match(aircraft, /maximumThrust/);
+  assert.match(aircraft, /liftCoefficient/);
+  assert.match(aircraft, /dragCoefficient/);
+  assert.match(aircraft, /AddRelativeTorque/);
+  assert.match(aircraft, /SetFlightInput/);
+  assert.match(aircraft, /SetThrottle/);
+  assert.match(aircraft, /not a real-world flight model/);
+});
+
+
+test('Unity phone shell includes selectable iPhone 18 and Android device profiles', () => {
+  const runtime = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'Game', 'CitygameRuntime.cs'), 'utf8');
+  assert.match(runtime, /private string phoneModel = "iPhone 18 Pro"/);
+  assert.match(runtime, /"iPhone 18 Pro Max"/);
+  assert.match(runtime, /"Galaxy Ultra"/);
+  assert.match(runtime, /"Tecno Phantom"/);
+  assert.match(runtime, /citygame\.phoneModel/);
+  assert.match(runtime, /Change phone model/);
+  assert.match(runtime, /phoneModel \+ .*ClockText/);
+});
+
+
+test('generated Unity starter cars are wired to four physical WheelColliders', () => {
+  const generator = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'LagosBlockGenerator.cs'), 'utf8');
+  const rideable = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'RideableCar.cs'), 'utf8');
+  const physics = fs.readFileSync(path.join(root, 'unity', 'Assets', 'Scripts', 'World', 'CitygameWheelVehiclePhysics.cs'), 'utf8');
+  assert.match(generator, /new WheelCollider\[4\]/);
+  assert.match(generator, /AddComponent<WheelCollider>/);
+  assert.match(generator, /ConfigureWheelSet\(wheelColliders, wheelVisuals\)/);
+  assert.match(generator, /wheelCollider\.suspensionSpring = spring/);
+  assert.match(rideable, /ConfigureWheelPhysics\(CitygameWheelVehiclePhysics physics\)/);
+  assert.match(rideable, /wheelPhysics\.SetDriveInput\(driveInput\)/);
+  assert.match(rideable, /if \(wheelPhysics != null\)/);
+  assert.match(physics, /WheelCollider/);
+  assert.match(physics, /ApplyAntiRoll/);
+  assert.match(physics, /GetWorldPose/);
+});

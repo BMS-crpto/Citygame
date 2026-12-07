@@ -336,6 +336,38 @@ namespace Citygame.World
 
             rideable.ConfigureDrivingVisuals(steeringWheel.transform, wheelVisuals, speedText, suspensionPivots);
 
+            // Four real WheelColliders drive the generated starter vehicle. The
+            // car's local forward axis is +X, so each collider is rotated to align
+            // its rolling direction with the vehicle's forward axis.
+            WheelCollider[] wheelColliders = new WheelCollider[4];
+            for (int i = 0; i < 4; i++)
+            {
+                Transform pivot = suspensionPivots[i];
+                GameObject wheelPhysicsObject = new GameObject(name + " WheelCollider " + i);
+                wheelPhysicsObject.transform.SetParent(car.transform, false);
+                wheelPhysicsObject.transform.localPosition = pivot.localPosition;
+                wheelPhysicsObject.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+                WheelCollider wheelCollider = wheelPhysicsObject.AddComponent<WheelCollider>();
+                wheelCollider.radius = 0.34f;
+                wheelCollider.suspensionDistance = 0.22f;
+                wheelCollider.mass = 22f;
+                wheelCollider.wheelDampingRate = 0.35f;
+                wheelCollider.forceAppPointDistance = 0.12f;
+                JointSpring spring = wheelCollider.suspensionSpring;
+                spring.spring = 35000f;
+                spring.damper = 4500f;
+                spring.targetPosition = 0.52f;
+                wheelCollider.suspensionSpring = spring;
+                wheelColliders[i] = wheelCollider;
+            }
+
+            Rigidbody vehicleBody = car.GetComponent<Rigidbody>();
+            if (vehicleBody != null) vehicleBody.mass = style == VehicleStyle.Bus ? 5200f : (style == VehicleStyle.Suv ? 2100f : 1450f);
+            CitygameWheelVehiclePhysics wheelPhysics = car.AddComponent<CitygameWheelVehiclePhysics>();
+            wheelPhysics.ConfigureWheelSet(wheelColliders, wheelVisuals);
+            rideable.ConfigureWheelPhysics(wheelPhysics);
+
             for (int side = -1; side <= 1; side += 2)
             {
                 GameObject front = CreateCube(name + " front headlamp", root,
@@ -467,8 +499,10 @@ namespace Citygame.World
                 pedestrian.transform.SetParent(root, false);
                 pedestrian.transform.position = new Vector3(-34f + i * 9f, 0.9f, i % 2 == 0 ? 7.5f : -7.5f) + root.position;
                 pedestrian.transform.localScale = new Vector3(0.65f, 0.9f, 0.65f);
-                pedestrian.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color(
-                    Random.Range(0.25f, 0.85f), Random.Range(0.2f, 0.75f), Random.Range(0.2f, 0.8f)));
+                // Keep the capsule only as a lightweight movement/collision root.
+                // The visible body is loaded from the curated human GLB catalogue.
+                pedestrian.GetComponent<Renderer>().enabled = false;
+                pedestrian.AddComponent<CitygameNpcVisuals>();
                 SidewalkPedestrian walker = pedestrian.AddComponent<SidewalkPedestrian>();
                 walker.Configure(root.position.x - 38f, root.position.x + 38f, root.position.z + (i % 2 == 0 ? 7.5f : -7.5f));
             }
