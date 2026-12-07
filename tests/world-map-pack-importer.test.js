@@ -88,7 +88,7 @@ test('three launch countries have distinct regional profiles and initial city li
   const launch = JSON.parse(fs.readFileSync(path.join(root, 'unity/Assets/Resources/WorldRegions/LaunchCountries.json'), 'utf8'));
   assert.match(catalogCode, /TryLoadLaunchCountries/);
   assert.match(catalogCode, /IsLaunchRegion/);
-  assert.match(catalogCode, /selectedRegion\.availability !== "available"/);
+  assert.match(catalogCode, /selectedRegion\\.availability != "available"/);
   assert.equal(launch.regions.length, 3);
   assert.deepEqual(launch.regions.map(region => region.countryCode).sort(), ['GB', 'NG', 'US']);
   assert.equal(launch.regions.find(region => region.countryCode === 'NG').availability, 'available');
