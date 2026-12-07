@@ -49,7 +49,7 @@ test('real DEM scene disables overlapping greybox ground and terrain-aligns spaw
 test('OSM roads build batched raised sidewalks, kerbs and dashed lane markings', () => {
   assert.match(importer, /BuildRoadDetails\(root, features, sidewalk, roadMarking, terrain, roadProfileId\)/);
   assert.match(importer, /static void BuildRoadDetails\(/);
-  assert.match(importer, /Batched sidewalks and kerbs/);
+  assert.match(importer, /Batched raised sidewalks and kerbs/);
   assert.match(importer, /OSM Lane Markings/);
   assert.match(importer, /feature\.roadClass == "primary"/);
   assert.match(importer, /feature\.roadClass != "footway"/);
