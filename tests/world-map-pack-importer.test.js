@@ -33,3 +33,15 @@ test('Unity scene uses imported map geometry before the documented fallback', ()
   assert.match(setup, /if \(!realLagosLoaded\)/);
   assert.match(setup, /LagosBlockGenerator\.Build/);
 });
+
+test('OSM road ways are batched into bounded mobile mesh chunks', () => {
+  assert.match(importer, /static int BuildRoads\(Transform root, WorldMapFeature\[\] features/);
+  assert.match(importer, /const int maxChunkVertices = 60000/);
+  assert.match(importer, /OSM Roads • Batch/);
+  assert.match(importer, /int roads = BuildRoads\(root, features, road, terrain\)/);
+});
+
+test('real DEM scene disables overlapping greybox ground and terrain-aligns spawn', () => {
+  assert.match(setup, /floor\.SetActive\(false\)/);
+  assert.match(setup, /importedTerrain\.SampleHeight\(spawnPoint\)/);
+});
