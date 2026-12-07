@@ -31,7 +31,7 @@ function main(argv) {
     regionId: 'lagos-core',
     countryCode: 'NG',
     source: 'Copernicus DEM GLO-90',
-    attribution: 'Contains Copernicus DEM GLO-90 data. Retain Copernicus DEM licence and attribution.',
+    attribution: 'Terrain: Copernicus DEM GLO-90 (retain Copernicus licence and attribution). Map features: © OpenStreetMap contributors (ODbL).',
     minElevation,
     maxElevation,
     sizeX: size.x,
@@ -49,7 +49,13 @@ function main(argv) {
     if (Math.abs(Number(featureDocument.originLat) - origin.lat) > 0.000001 ||
         Math.abs(Number(featureDocument.originLon) - origin.lon) > 0.000001)
       throw new Error('OSM features and DEM must share the exact local coordinate origin.');
-    options.features = featureDocument.features;
+    // Keep this first mobile terrain pass focused on transport and natural
+    // geography. Building footprints are deferred until a batched/instanced
+    // renderer is ready; thousands of individual mesh objects are not viable.
+    options.features = featureDocument.features.filter(feature =>
+      feature && ['road', 'water', 'waterline', 'park'].includes(feature.kind));
+    if (!options.features.some(feature => feature.kind === 'road'))
+      throw new Error('OSM feature extract contains no usable roads.');
   }
 
   const document = buildMapPack(pgm, options);
@@ -63,6 +69,7 @@ function main(argv) {
     terrainSize: document.terrain.size,
     terrainOrigin: document.terrain.origin,
     featureCount: document.features.length,
+    featureCounts: document.features.reduce((counts, feature) => { counts[feature.kind] = (counts[feature.kind] || 0) + 1; return counts; }, {}),
     elevationRange: [minElevation, maxElevation]
   }, null, 2));
 }
