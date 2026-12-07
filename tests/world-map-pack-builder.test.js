@@ -18,7 +18,8 @@ function makePgm(width, height, maxValue, samples) {
 const options = {
   regionId: 'lagos-test', countryCode: 'ng', source: 'Test DEM',
   attribution: 'Test attribution', minElevation: '2', maxElevation: '102',
-  sizeX: '3200', sizeZ: '3200', originLat: '6.52', originLon: '3.37'
+  sizeX: '3200', sizeZ: '3200', originLat: '6.52', originLon: '3.37',
+  terrainOriginX: '-500', terrainOriginZ: '-700'
 };
 
 test('PGM reader decodes 16-bit big-endian DEM samples', () => {
