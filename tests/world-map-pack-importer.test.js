@@ -29,7 +29,7 @@ test('world map importer retains DEM validation and collider generation', () => 
 });
 
 test('Unity scene uses imported map geometry before the documented fallback', () => {
-  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, "LagosMapData"\)/);
+  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, activeRegion\.mapResourcePath\)/);
   assert.match(setup, /if \(!realLagosLoaded\)/);
   assert.match(setup, /LagosBlockGenerator\.Build/);
 });
@@ -54,4 +54,22 @@ test('OSM road junctions are clustered and rendered as shared mobile geometry', 
   assert.match(junctions, /OSM Road Junctions/);
   assert.match(junctions, /MeshCollider/);
   assert.match(junctions, /SampleHeight\(root, terrain, point\)/);
+});
+
+test('world region catalog carries independent country content profiles', () => {
+  const catalog = fs.readFileSync(path.join(root, 'unity/Assets/Scripts/World/WorldRegionCatalog.cs'), 'utf8');
+  const active = JSON.parse(fs.readFileSync(path.join(root, 'unity/Assets/Resources/WorldRegions/ActiveWorldRegion.json'), 'utf8'));
+  for (const field of ['architectureProfileId', 'roadProfileId', 'vehicleProfileId', 'cultureProfileId', 'climateProfileId', 'languageProfileId']) {
+    assert.match(catalog, new RegExp('public string ' + field));
+    assert.ok(active[field], 'active region must define ' + field);
+  }
+  assert.equal(active.countryCode, 'NG');
+  assert.equal(active.regionId, 'lagos-core');
+  assert.equal(active.mapResourcePath, 'LagosMapData');
+});
+
+test('scene setup does not generate Lagos fallback content for another country', () => {
+  assert.match(setup, /if \(activeRegion\.countryCode == "NG"\)/);
+  assert.match(setup, /No foreign-region Lagos fallback will be generated/);
+  assert.match(setup, /WorldRegionCatalog\.TryLoadActive/);
 });
