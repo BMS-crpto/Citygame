@@ -417,19 +417,20 @@ namespace Citygame.Game
                     }
                     else
                     {
-                        GUI.Label(new Rect(panel.x + 12f, panel.y + 48f, panel.width - 24f, 34f),
-                            "Condition " + Mathf.RoundToInt(serviceCar.ConditionPercent) + "% · Fuel " + Mathf.RoundToInt(serviceCar.FuelPercent) + "%");
-                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 88f, panel.width - 24f, 42f), "REPAIR · ₦25,000"))
+                        GUI.Label(new Rect(panel.x + 12f, panel.y + 48f, panel.width - 24f, 44f),
+                            "Body " + Mathf.RoundToInt(serviceCar.ConditionPercent) + "% · Fuel " +
+                            Mathf.RoundToInt(serviceCar.FuelPercent) + "%\n" + serviceCar.MechanicalStatus);
+                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 98f, panel.width - 24f, 42f), "REPAIR · ₦25,000"))
                         {
                             if (save.cash < 25000) notice = "Not enough cash for repairs.";
                             else { save.cash -= 25000; serviceCar.Repair(); Save(); notice = "Vehicle repaired at Lagos Motor Works."; }
                         }
-                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 136f, panel.width - 24f, 42f), "REFUEL · ₦8,000"))
+                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 146f, panel.width - 24f, 42f), "REFUEL · ₦8,000"))
                         {
                             if (save.cash < 8000) notice = "Not enough cash to refuel.";
                             else { save.cash -= 8000; serviceCar.Refuel(); Save(); notice = "Fuel tank refilled."; }
                         }
-                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 184f, panel.width - 24f, 42f), "CUSTOM PAINT · ₦12,000"))
+                        if (GUI.Button(new Rect(panel.x + 12f, panel.y + 194f, panel.width - 24f, 42f), "CUSTOM PAINT · ₦12,000"))
                         {
                             if (save.cash < 12000) notice = "Not enough cash for custom paint.";
                             else
