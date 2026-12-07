@@ -35,3 +35,14 @@ test('owned home entrance has animated door and transition hooks', () => {
   assert.match(runtime, /activePlayerHomePortal\.SetDoorOpen\(true\)/);
   assert.match(runtime, /activePlayerHomePortal\.SetDoorOpen\(false\)/);
 });
+
+test('vehicle mechanics track and apply engine, tyre and brake condition', () => {
+  const vehicle = read('unity/Assets/Scripts/World/RideableCar.cs');
+  assert.match(vehicle, /EngineConditionPercent/);
+  assert.match(vehicle, /TyreConditionPercent/);
+  assert.match(vehicle, /BrakeConditionPercent/);
+  assert.match(vehicle, /engineConditionPercent = Mathf\.Max\(0f, engineConditionPercent - distance/);
+  assert.match(vehicle, /tyreConditionPercent = Mathf\.Max\(0f, tyreConditionPercent - distance/);
+  assert.match(vehicle, /float brakePower = Mathf\.Lerp/);
+  assert.match(vehicle, /public void Repair\(\)[\s\S]*?brakeConditionPercent = 100f/);
+});
