@@ -16,7 +16,7 @@ test('world map importer accepts omitted feature arrays when valid terrain exist
 });
 
 test('world map importer keeps safe region-neutral resource loading', () => {
-  assert.match(importer, /TryBuild\(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null\)/);
+  assert.match(importer, /TryBuild\(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null, string roadProfileId = null\)/);
   assert.match(importer, /Resources\.Load<TextAsset>\(resourcePath\)/);
   assert.match(importer, /resourcePath\.Contains\("\.\."\)/);
 });
@@ -53,7 +53,9 @@ test('OSM roads build batched raised sidewalks, kerbs and dashed lane markings',
   assert.match(importer, /OSM Lane Markings/);
   assert.match(importer, /feature\.roadClass == "primary"/);
   assert.match(importer, /feature\.roadClass != "footway"/);
-  assert.match(importer, /const float walkWidth = 1\.45f/);
+  assert.match(importer, /roadProfileId\.StartsWith\("us-"/);
+  assert.match(importer, /roadProfileId\.StartsWith\("gb-"/);
+  assert.match(importer, /activeRegion\.roadProfileId/);
   assert.match(importer, /const float kerbHeight = 0\.12f/);
   assert.match(importer, /const float dashLength = 3f/);
   assert.match(importer, /const float cycleLength = 8f/);
