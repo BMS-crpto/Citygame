@@ -72,7 +72,10 @@ function buildMapPack(pgm, options) {
   const originLat = Number(options.originLat);
   const originLon = Number(options.originLon);
   const values = [minElevation, maxElevation, sizeX, sizeZ, originLat, originLon];
-  if (!values.every(Number.isFinite) || maxElevation <= minElevation || sizeX <= 0 || sizeZ <= 0)
+  if (!values.every(Number.isFinite) || Math.abs(minElevation) > 100000 || Math.abs(maxElevation) > 100000 ||
+      maxElevation <= minElevation || maxElevation - minElevation > 100000 ||
+      sizeX <= 0 || sizeZ <= 0 || sizeX > 1000000 || sizeZ > 1000000 ||
+      originLat < -90 || originLat > 90 || originLon < -180 || originLon > 180)
     throw new Error('Elevation range, world dimensions and origin coordinates must be finite and valid.');
 
   const heights = new Array(resolution * resolution);
