@@ -324,7 +324,7 @@ test('Unity business interiors vary by business category and spawn ambient indoo
   for (const category of ['Barbershop','FashionStore','Restaurant','Supermarket','Lounge','CarWash','Pharmacy','Technology']) {
     assert.match(interior, new RegExp('case BusinessCategory\\.' + category + ':'));
   }
-  assert.match(interior, /SpawnInteriorNpcs\(root\.transform, npcCount\)/);
+  assert.match(interior, /SpawnInteriorNpcs\(root\.transform, npcCount, spot\)/);
   assert.match(interior, /npc\.name = i == 0 \? "Interior staff NPC" : "Interior customer NPC " \+ i/);
   assert.match(interior, /npc\.AddComponent<InteriorNpc>\(\)/);
   assert.match(npc, /Vector3\.MoveTowards/);
