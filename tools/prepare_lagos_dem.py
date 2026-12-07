@@ -61,6 +61,7 @@ def prepare(input_path, output_path, bbox=DEFAULT_BBOX, resolution=513):
 
     coordinates, bounds = grid_sample_coordinates(bbox, resolution)
     with rasterio.open(input_path) as source:
+        source_crs = str(source.crs) if source.crs else None
         if source.crs is None:
             raise ValueError("Input DEM has no CRS; refusing to guess its coordinate system")
         with WarpedVRT(source, crs="EPSG:4326", resampling=Resampling.bilinear) as geographic:
@@ -84,7 +85,7 @@ def prepare(input_path, output_path, bbox=DEFAULT_BBOX, resolution=513):
     metadata = {
         "input": str(Path(input_path)),
         "output": str(Path(output_path)),
-        "source_crs": str(source.crs) if source.crs else None,
+        "source_crs": source_crs,
         "bbox": {"south": bbox[0], "west": bbox[1], "north": bbox[2], "east": bbox[3]},
         "origin": {"lat": ORIGIN_LAT, "lon": ORIGIN_LON},
         "local_bounds_metres": {"min_x": xmin, "min_z": zmin, "max_x": xmax, "max_z": zmax},
