@@ -11,7 +11,7 @@ namespace Citygame.World
 
     public static class WorldMapPackImporter
     {
-        public static bool TryBuild(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null, string roadProfileId = null)
+        public static bool TryBuild(Transform parent, string resourcePath, string expectedCountryCode = null, string expectedRegionId = null, string roadProfileId = null, string architectureProfileId = null)
         {
             if (parent == null || string.IsNullOrWhiteSpace(resourcePath) ||
                 resourcePath.Contains("..") || resourcePath.StartsWith("/") || resourcePath.Contains("\\"))
@@ -62,7 +62,7 @@ namespace Citygame.World
             foreach (WorldMapFeature f in features)
             {
                 if (!HasFiniteGeometry(f) || f.kind == "road") continue;
-                if (f.kind == "building") { if (MakeFootprint(root, f, building, terrain)) buildings++; }
+                if (f.kind == "building") { if (MakeFootprint(root, f, building, terrain, architectureProfileId)) buildings++; }
                 else if (f.kind == "water") { if (MakeFlatPolygon(root, f, water, terrain)) waterCount++; }
                 else if (f.kind == "waterline") MakeWaterLine(root, f, water, terrain);
                 else if (f.kind == "park") MakeFlatPolygon(root, f, park, terrain);
@@ -548,7 +548,7 @@ namespace Citygame.World
             return triangles;
         }
 
-        static bool MakeFootprint(Transform root, WorldMapFeature f, Material material, Terrain terrain)
+        static bool MakeFootprint(Transform root, WorldMapFeature f, Material material, Terrain terrain, string architectureProfileId)
         {
             List<Vector2> polygon = CleanPolygon(f.points);
             List<int> caps = TriangulatePolygon(polygon);
@@ -588,7 +588,30 @@ namespace Citygame.World
                 triangles.Add(i); triangles.Add(i + count); triangles.Add(next + count);
             }
 
-            Mesh mesh = new Mesh { name = "OSM building footprint" };
+            // Add a lightweight roof parapet to every imported footprint. The
+            // profile controls its silhouette while keeping one mesh/collider per
+            // building instead of spawning separate detail GameObjects.
+            float parapetHeight = ArchitectureParapetHeight(architectureProfileId);
+            int baseVertexCount = vertices.Length;
+            Array.Resize(ref vertices, baseVertexCount + count * 2);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 roofEdge = vertices[i + count];
+                vertices[baseVertexCount + i] = roofEdge;
+                vertices[baseVertexCount + count + i] = roofEdge + Vector3.up * parapetHeight;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                int next = (i + 1) % count;
+                int lowerA = baseVertexCount + i;
+                int lowerB = baseVertexCount + next;
+                int upperA = baseVertexCount + count + i;
+                int upperB = baseVertexCount + count + next;
+                triangles.Add(lowerA); triangles.Add(upperB); triangles.Add(lowerB);
+                triangles.Add(lowerA); triangles.Add(upperA); triangles.Add(upperB);
+            }
+
+            Mesh mesh = new Mesh { name = "OSM architectural building shell" };
             if (!SetMeshIndexFormat(mesh, vertices.Length)) { UnityEngine.Object.Destroy(mesh); return false; }
             mesh.vertices = vertices;
             mesh.triangles = triangles.ToArray();
@@ -599,6 +622,16 @@ namespace Citygame.World
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             return true;
+        }
+
+        static float ArchitectureParapetHeight(string architectureProfileId)
+        {
+            if (!string.IsNullOrEmpty(architectureProfileId) &&
+                architectureProfileId.StartsWith("gb-", StringComparison.Ordinal)) return 0.32f;
+            if (!string.IsNullOrEmpty(architectureProfileId) &&
+                architectureProfileId.StartsWith("us-", StringComparison.Ordinal)) return 0.58f;
+            // Nigeria/Lagos and unknown profiles use the regional starter silhouette.
+            return 0.46f;
         }
 
         static bool MakeFlatPolygon(Transform root, WorldMapFeature f, Material material, Terrain terrain)
