@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download one bounded Lagos OSM extract as GeoJSON for the Unity converter.
+"""Download a bounded Lagos OSM road and natural-feature extract for Unity.
 
 Default coverage is the first Lagos Island–Ikoyi–Victoria Island–western Lekki
 playable region. Keep extracts focused; do not repeatedly hammer public Overpass.
