@@ -29,7 +29,7 @@ test('world map importer retains DEM validation and collider generation', () => 
 });
 
 test('Unity scene uses imported map geometry before the documented fallback', () => {
-  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, activeRegion\.mapResourcePath, activeRegion\.countryCode, activeRegion\.regionId\)/);
+  assert.match(setup, /WorldMapPackImporter\.TryBuild\(mapRoot\.transform, activeRegion\.mapResourcePath, activeRegion\.countryCode, activeRegion\.regionId, activeRegion\.roadProfileId\)/);
   assert.match(setup, /if \(!realRegionLoaded\)/);
   assert.match(setup, /LagosBlockGenerator\.Build/);
 });
@@ -47,7 +47,7 @@ test('real DEM scene disables overlapping greybox ground and terrain-aligns spaw
 });
 
 test('OSM roads build batched raised sidewalks, kerbs and dashed lane markings', () => {
-  assert.match(importer, /BuildRoadDetails\(root, features, sidewalk, roadMarking, terrain\)/);
+  assert.match(importer, /BuildRoadDetails\(root, features, sidewalk, roadMarking, terrain, roadProfileId\)/);
   assert.match(importer, /static void BuildRoadDetails\(/);
   assert.match(importer, /Batched sidewalks and kerbs/);
   assert.match(importer, /OSM Lane Markings/);
@@ -55,7 +55,7 @@ test('OSM roads build batched raised sidewalks, kerbs and dashed lane markings',
   assert.match(importer, /feature\.roadClass != "footway"/);
   assert.match(importer, /roadProfileId\.StartsWith\("us-"/);
   assert.match(importer, /roadProfileId\.StartsWith\("gb-"/);
-  assert.match(importer, /activeRegion\.roadProfileId/);
+  assert.match(setup, /activeRegion\.roadProfileId/);
   assert.match(importer, /const float kerbHeight = 0\.12f/);
   assert.match(importer, /const float dashLength = 3f/);
   assert.match(importer, /const float cycleLength = 8f/);
