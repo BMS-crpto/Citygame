@@ -1,0 +1,58 @@
+{
+  "regions": [
+    {
+      "countryCode": "NG",
+      "regionId": "lagos-core",
+      "displayName": "Nigeria",
+      "mapResourcePath": "LagosMapData",
+      "availability": "available",
+      "architectureProfileId": "ng-lagos-urban",
+      "roadProfileId": "ng-left-hand-traffic",
+      "vehicleProfileId": "ng-lagos-transport",
+      "cultureProfileId": "ng-southwest",
+      "climateProfileId": "ng-tropical-coastal",
+      "languageProfileId": "en-ng",
+      "initialCities": [
+        "Lagos",
+        "Abuja",
+        "Kano"
+      ]
+    },
+    {
+      "countryCode": "GB",
+      "regionId": "uk-core",
+      "displayName": "United Kingdom",
+      "mapResourcePath": "UnitedKingdomMapData",
+      "availability": "planned",
+      "architectureProfileId": "gb-urban-mix",
+      "roadProfileId": "gb-left-hand-traffic",
+      "vehicleProfileId": "gb-uk-transport",
+      "cultureProfileId": "gb-regional",
+      "climateProfileId": "gb-temperate-maritime",
+      "languageProfileId": "en-gb",
+      "initialCities": [
+        "London",
+        "Manchester",
+        "Birmingham"
+      ]
+    },
+    {
+      "countryCode": "US",
+      "regionId": "us-core",
+      "displayName": "United States",
+      "mapResourcePath": "UnitedStatesMapData",
+      "availability": "planned",
+      "architectureProfileId": "us-metropolitan",
+      "roadProfileId": "us-right-hand-traffic",
+      "vehicleProfileId": "us-urban-highway",
+      "cultureProfileId": "us-regional",
+      "climateProfileId": "us-varied-climates",
+      "languageProfileId": "en-us",
+      "initialCities": [
+        "New York",
+        "Los Angeles",
+        "Miami"
+      ]
+    }
+  ]
+}
