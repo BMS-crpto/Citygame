@@ -161,7 +161,8 @@ namespace Citygame.Editor
                 float.IsNaN(terrain.baseElevation) || float.IsInfinity(terrain.baseElevation))
                 issues.Add("Terrain world size must contain finite positive X, Y and Z dimensions.");
 
-            bool baseElevationValid = !float.IsNaN(terrain.baseElevation) && !float.IsInfinity(terrain.baseElevation);\n            int expected = resolutionValid ? resolution * resolution : -1;
+            bool baseElevationValid = !float.IsNaN(terrain.baseElevation) && !float.IsInfinity(terrain.baseElevation);
+            int expected = resolutionValid ? resolution * resolution : -1;
             if (terrain.heights == null || expected < 0 || terrain.heights.Length != expected)
             {
                 issues.Add("Terrain height sample count does not match resolution squared.");
