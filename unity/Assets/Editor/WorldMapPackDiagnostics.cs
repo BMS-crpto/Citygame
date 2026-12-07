@@ -181,7 +181,7 @@ namespace Citygame.Editor
 
             return resolutionValid && terrain.size.x > 0f && terrain.size.y > 0f && terrain.size.z > 0f &&
                 !float.IsNaN(terrain.size.x) && !float.IsNaN(terrain.size.y) && !float.IsNaN(terrain.size.z) &&
-                !float.IsInfinity(terrain.size.x) && !float.IsInfinity(terrain.size.y) && !float.IsInfinity(terrain.size.z);
+                !float.IsInfinity(terrain.size.x) && !float.IsInfinity(terrain.size.y) && !float.IsInfinity(terrain.size.z) &&\n                baseElevationValid;
         }
     }
 }
