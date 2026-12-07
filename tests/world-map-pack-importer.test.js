@@ -46,6 +46,20 @@ test('real DEM scene disables overlapping greybox ground and terrain-aligns spaw
   assert.match(setup, /importedTerrain\.SampleHeight\(spawnPoint\)/);
 });
 
+test('OSM roads build batched raised sidewalks, kerbs and dashed lane markings', () => {
+  assert.match(importer, /BuildRoadDetails\(root, features, sidewalk, roadMarking, terrain\)/);
+  assert.match(importer, /static void BuildRoadDetails\(/);
+  assert.match(importer, /Batched sidewalks and kerbs/);
+  assert.match(importer, /OSM Lane Markings/);
+  assert.match(importer, /feature\.roadClass == "primary"/);
+  assert.match(importer, /feature\.roadClass != "footway"/);
+  assert.match(importer, /const float walkWidth = 1\.45f/);
+  assert.match(importer, /const float kerbHeight = 0\.12f/);
+  assert.match(importer, /const float dashLength = 3f/);
+  assert.match(importer, /const float cycleLength = 8f/);
+  assert.match(importer, /walkVertices\.Count \+ 24 > maxChunkVertices/);
+});
+
 test('OSM road junctions are clustered and rendered as shared mobile geometry', () => {
   const junctions = fs.readFileSync(path.join(root, 'unity/Assets/Scripts/World/WorldMapJunctionBuilder.cs'), 'utf8');
   assert.match(importer, /WorldMapJunctionBuilder\.Build\(root, features, road, terrain\)/);
