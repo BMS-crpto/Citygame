@@ -39,9 +39,10 @@ test('map pack builder creates normalized terrain and preserves absolute base el
   assert.equal(document.countryCode, 'NG');
 });
 
-test('map pack builder rejects unsupported dimensions and incomplete metadata', () => {
+test('map pack builder rejects unsupported dimensions, incomplete metadata and invalid coordinates', () => {
   const badSize = parsePgm(makePgm(32, 32, 255, Array(1024).fill(0)));
   assert.throws(() => buildMapPack(badSize, options), /2\^n \+ 1/);
   const pgm = parsePgm(makePgm(33, 33, 255, Array(1089).fill(0)));
   assert.throws(() => buildMapPack(pgm, { ...options, attribution: '' }), /attribution/);
+  assert.throws(() => buildMapPack(pgm, { ...options, originLat: '91' }), /finite and valid/);
 });
