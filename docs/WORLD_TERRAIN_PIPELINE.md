@@ -102,6 +102,18 @@ The runtime importer now calls `WorldMapJunctionBuilder` after batching the OSM 
 This is an initial topology pass, not a complete road-engineering system. It does not yet infer every mid-segment crossing, construct lane-specific turning geometry, or add sidewalks, curbs, crosswalks, traffic lights, roundabout islands, bridges or tunnels. Spatial clustering can also combine nearby endpoints that fall into the same grid cell, so visual review against the source OSM network is required before treating junction placement as production-ready.
 
 
+
+### Road surface and streetscape generation
+
+The Unity map importer batches OSM road surfaces into bounded meshes and adds shared junction pads. It also generates batched raised pedestrian walks, kerb faces and dashed centre-line markings from road geometry. Sidewalks are restricted to wider urban road classes; footways, paths, tracks and pedestrian-only ways do not receive a second sidewalk layer. Walk surfaces have mesh colliders so they can be traversed rather than being decorative-only.
+
+Road detailing uses the selected region's `roadProfileId`:
+- Nigeria/Lagos uses a neutral pale road marking and the 1.45 m starter sidewalk width.
+- United Kingdom uses pale markings and a 1.65 m starter sidewalk width.
+- United States uses yellow centre markings and a 1.8 m starter sidewalk width.
+
+These are starter visual profiles, not complete national traffic-law implementations. Lane direction, junction signal phases, signs, crossings, parking rules and vehicle behaviour still need their own region-aware systems and in-engine validation. OSM road class and source width remain the primary inputs to road geometry.
+
 ## Country-specific world profiles
 
 The Unity foundation scene no longer selects Lagos by hard-coded resource name. It reads `Assets/Resources/WorldRegions/ActiveWorldRegion.json` through `WorldRegionCatalog`. The profile identifies the country and region, map resource, and separate architecture, road, vehicle, culture, climate and language profile IDs. The importer checks that the selected map pack's `countryCode` and `regionId` match the active profile before building geometry.
