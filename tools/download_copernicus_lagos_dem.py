@@ -47,7 +47,7 @@ def download(output_path, url=URL):
                         first_bytes += chunk[:4 - len(first_bytes)]
                     output.write(chunk)
                     total += len(chunk)
-            if first_bytes not in (b"II*\\x00", b"MM\\x00*"):
+            if first_bytes not in (bytes.fromhex("49492a00"), bytes.fromhex("4d4d002a")):
                 raise RuntimeError("Downloaded object does not have a valid TIFF header.")
             if total < 1024:
                 raise RuntimeError("Downloaded object is unexpectedly small; refusing to keep it.")
