@@ -36,7 +36,6 @@ namespace Citygame.World
         private float engineConditionPercent = 100f;
         private float tyreConditionPercent = 100f;
         private float brakeConditionPercent = 100f;
-        private float distanceSinceWearUpdate;
         private Color originalPaint = Color.white;
         private string currentGear = "N";
         private Transform[] suspensionPivots;
@@ -90,7 +89,6 @@ namespace Citygame.World
             engineConditionPercent = 100f;
             tyreConditionPercent = 100f;
             brakeConditionPercent = 100f;
-            distanceSinceWearUpdate = 0f;
             Renderer bodyRenderer = GetComponent<Renderer>();
             if (bodyRenderer != null) bodyRenderer.material.color = originalPaint;
         }
@@ -276,7 +274,6 @@ namespace Citygame.World
             {
                 float distance = Mathf.Abs(currentSpeed) * Time.fixedDeltaTime;
                 fuelPercent = Mathf.Max(0f, fuelPercent - distance * 0.0018f);
-                distanceSinceWearUpdate += distance;
                 engineConditionPercent = Mathf.Max(0f, engineConditionPercent - distance * 0.000012f);
                 tyreConditionPercent = Mathf.Max(0f, tyreConditionPercent - distance * 0.000045f * (1f + Mathf.Abs(steering) * 0.25f));
             }
