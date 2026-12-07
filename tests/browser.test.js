@@ -535,7 +535,7 @@ test('Unity rideable car reuses suspension raycast buffers and preserves dashboa
   assert.ok(car.includes('int hitCount = Physics.RaycastNonAlloc(origin, -transform.up, suspensionHits, 0.95f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);'));
   assert.ok(car.includes('for (int h = 0; h < hitCount; h++)'));
   assert.ok(!car.includes('Physics.RaycastAll('));
-  assert.ok(car.includes('" km/h\\n" + currentGear'));
+  assert.ok(car.includes('" km/h\\n" +\n                    currentGear'));
 });
 
 test('residential GLB variants are distributed across all sixteen Lekki plots', () => {
