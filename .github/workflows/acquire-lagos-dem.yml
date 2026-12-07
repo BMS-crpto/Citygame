@@ -1,5 +1,9 @@
 name: Acquire Lagos Copernicus DEM
 
+concurrency:
+  group: acquire-lagos-dem-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
@@ -10,6 +14,8 @@ on:
       - "tools/build-lagos-unity-map-pack.js"
       - "tools/download_lagos_osm.py"
       - "tools/convert_lagos_osm.py"
+      - "unity/Assets/Scripts/World/WorldMapPackImporter.cs"
+      - "unity/Assets/Editor/CitygameProjectSetup.cs"
       - ".github/workflows/acquire-lagos-dem.yml"
 
 permissions:
@@ -105,7 +111,9 @@ jobs:
           git add unity/Assets/Resources/LagosMapData.json
           if ! git diff --cached --quiet; then
             git commit -m "Add Copernicus Lagos DEM Unity terrain resource"
-            git push
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           else
             echo "Unity terrain resource is already current."
           fi
