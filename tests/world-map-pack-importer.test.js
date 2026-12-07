@@ -81,3 +81,28 @@ test('map importer rejects a region pack whose country or region identity mismat
   assert.match(importer, /World map country code does not match/);
   assert.match(importer, /World map region ID does not match/);
 });
+
+
+test('three launch countries have distinct regional profiles and initial city lists', () => {
+  const catalogCode = fs.readFileSync(path.join(root, 'unity/Assets/Scripts/World/WorldRegionCatalog.cs'), 'utf8');
+  const launch = JSON.parse(fs.readFileSync(path.join(root, 'unity/Assets/Resources/WorldRegions/LaunchCountries.json'), 'utf8'));
+  assert.match(catalogCode, /TryLoadLaunchCountries/);
+  assert.match(catalogCode, /IsLaunchRegion/);
+  assert.equal(launch.regions.length, 3);
+  assert.deepEqual(launch.regions.map(region => region.countryCode).sort(), ['GB', 'NG', 'US']);
+  assert.equal(launch.regions.find(region => region.countryCode === 'NG').availability, 'available');
+  assert.equal(launch.regions.find(region => region.countryCode === 'GB').availability, 'planned');
+  assert.equal(launch.regions.find(region => region.countryCode === 'US').availability, 'planned');
+  for (const region of launch.regions) {
+    for (const field of ['architectureProfileId', 'roadProfileId', 'vehicleProfileId', 'cultureProfileId', 'climateProfileId', 'languageProfileId']) {
+      assert.ok(region[field], region.countryCode + ' missing ' + field);
+    }
+    assert.ok(region.initialCities.length >= 3);
+  }
+});
+
+test('scene setup only accepts configured launch regions and avoids applying Lagos weather globally', () => {
+  assert.match(setup, /WorldRegionCatalog\.IsLaunchRegion\(activeRegion\)/);
+  assert.match(setup, /if \(activeRegion\.countryCode == "NG"\)\s*gameSystems\.AddComponent<LagosWeatherSystem>\(\)/);
+  assert.doesNotMatch(setup, /gameSystems\.AddComponent<LagosWeatherSystem>\(\);\s*if/);
+});
