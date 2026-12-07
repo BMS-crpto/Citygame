@@ -251,47 +251,89 @@ namespace Citygame.World
         [SerializeField] private string assetId = "character_male";
         [SerializeField] private bool hideProceduralFallbackOnSuccess = true;
         private bool started;
+        private int loadRequest;
+        private Transform loadedModelRoot;
 
-        public void Configure(string modelId) { if (!string.IsNullOrEmpty(modelId)) assetId = modelId; }
+        public string AssetId => assetId;
 
-        private async void Start()
+        public void Configure(string modelId)
         {
-            if (started) return;
-            started = true;
-            ProceduralCitizenVisual fallback = GetComponent<ProceduralCitizenVisual>();
-            Transform modelRoot = new GameObject("Imported GLB Character").transform;
-            modelRoot.SetParent(transform, false);
-            bool success = await CitygameAssetLibrary.Instantiate(assetId, modelRoot, assetId);
-            if (this == null) return;
-            if (!success)
+            if (string.IsNullOrEmpty(modelId) || !CitygameAssetLibrary.Contains(modelId))
             {
-                Destroy(modelRoot.gameObject);
+                Debug.LogWarning("Unsupported REALMWIDE character model: " + modelId, this);
                 return;
             }
 
-            CitygameCharacterRigReport report = CitygameCharacterRigValidator.Inspect(modelRoot);
-            Debug.Log("[Citygame Character Validation] " + assetId + ": " + report.Summary, this);
+            if (string.Equals(assetId, modelId, StringComparison.OrdinalIgnoreCase)) return;
+            assetId = modelId;
+            if (started) LoadModel();
+        }
 
-            // Only connect an animation driver after the imported rig has passed
-            // structural checks and contains at least one usable animation clip.
+        private void Start()
+        {
+            if (started) return;
+            started = true;
+            LoadModel();
+        }
+
+        private async void LoadModel()
+        {
+            int request = ++loadRequest;
+            string requestedAsset = assetId;
+            Transform candidate = new GameObject("Imported GLB Character - " + requestedAsset).transform;
+            candidate.SetParent(transform, false);
+            bool success = await CitygameAssetLibrary.Instantiate(requestedAsset, candidate, requestedAsset);
+            if (this == null)
+            {
+                if (candidate != null) Destroy(candidate.gameObject);
+                return;
+            }
+            if (request != loadRequest)
+            {
+                if (candidate != null) Destroy(candidate.gameObject);
+                return;
+            }
+            if (!success)
+            {
+                Destroy(candidate.gameObject);
+                Debug.LogWarning("[REALMWIDE Character] Could not load " + requestedAsset +
+                    "; the current model/fallback remains active.", this);
+                return;
+            }
+
+            CitygameCharacterRigReport report = CitygameCharacterRigValidator.Inspect(candidate);
+            Debug.Log("[REALMWIDE Character Validation] " + requestedAsset + ": " + report.Summary, this);
+            if (!report.HasRenderableMesh)
+            {
+                Destroy(candidate.gameObject);
+                Debug.LogWarning("[REALMWIDE Character] Loaded asset has no renderable mesh: " + requestedAsset, this);
+                return;
+            }
+
+            Transform previous = loadedModelRoot;
+            loadedModelRoot = candidate;
             if (report.AnimationReady)
             {
-                CitygameCharacterAnimationDriver animationDriver =
+                CitygameCharacterAnimationDriver driver =
                     gameObject.GetComponent<CitygameCharacterAnimationDriver>();
-                if (animationDriver == null)
-                    animationDriver = gameObject.AddComponent<CitygameCharacterAnimationDriver>();
-                animationDriver.Bind(modelRoot);
-                if (hideProceduralFallbackOnSuccess && fallback != null)
-                    fallback.gameObject.SetActive(false);
+                if (driver == null) driver = gameObject.AddComponent<CitygameCharacterAnimationDriver>();
+                driver.Bind(candidate);
             }
             else
             {
-                Debug.LogWarning("[Citygame Character Validation] " + assetId +
-                    " is not animation-ready. Procedural character remains active. " + report.Recommendation, this);
+                Debug.LogWarning("[REALMWIDE Character] " + requestedAsset +
+                    " is renderable but not animation-ready. It will remain static until a valid rig/controller is supplied. " +
+                    report.Recommendation, this);
             }
+
+            if (hideProceduralFallbackOnSuccess)
+            {
+                ProceduralCitizenVisual fallback = GetComponent<ProceduralCitizenVisual>();
+                if (fallback != null) fallback.gameObject.SetActive(false);
+            }
+            if (previous != null) Destroy(previous.gameObject);
         }
     }
-
 
     /// <summary>
     /// Bridges game movement into Unity Animator parameters on imported character rigs.
