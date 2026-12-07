@@ -8,6 +8,8 @@ on:
       - "tools/download_copernicus_lagos_dem.py"
       - "tools/prepare_lagos_dem.py"
       - "tools/build-lagos-unity-map-pack.js"
+      - "tools/download_lagos_osm.py"
+      - "tools/convert_lagos_osm.py"
       - ".github/workflows/acquire-lagos-dem.yml"
 
 permissions:
@@ -76,17 +78,24 @@ jobs:
           console.log(JSON.stringify(meta, null, 2));
           JS
 
-      - name: Build Unity LagosMapData resource
+      - name: Download and convert aligned OpenStreetMap features
         run: |
-          node tools/build-lagos-unity-map-pack.js data/dem/lagos-heightmap.pgm unity/Assets/Resources/LagosMapData.json
+          mkdir -p data/osm
+          python tools/download_lagos_osm.py data/osm/lagos.geojson
+          python tools/convert_lagos_osm.py data/osm/lagos.geojson data/osm/OSMMapData.json
+
+      - name: Build Unity LagosMapData terrain and road resource
+        run: |
+          node tools/build-lagos-unity-map-pack.js data/dem/lagos-heightmap.pgm unity/Assets/Resources/LagosMapData.json data/dem/lagos-heightmap.pgm.metadata.json data/osm/OSMMapData.json
           node - <<'JS'
           const fs = require('node:fs');
           const doc = JSON.parse(fs.readFileSync('unity/Assets/Resources/LagosMapData.json', 'utf8'));
           if (!doc.terrain || doc.terrain.resolution !== 513 || doc.terrain.heights.length !== 513 * 513)
             throw new Error('Unity map resource failed terrain schema validation');
-          if (!doc.features || doc.features.length !== 0)
-            throw new Error('Unexpected features in DEM-only bootstrap resource');
-          console.log('Unity terrain resource validated:', doc.terrain.resolution, 'x', doc.terrain.resolution);
+          if (!doc.features || !doc.features.some(feature => feature.kind === 'road'))
+            throw new Error('Unity map resource contains no OSM road geometry');
+          const counts = doc.features.reduce((out, feature) => { out[feature.kind] = (out[feature.kind] || 0) + 1; return out; }, {});
+          console.log(JSON.stringify({ terrainResolution: doc.terrain.resolution, featureCounts: counts }, null, 2));
           JS
 
       - name: Commit generated Unity terrain resource
