@@ -241,7 +241,7 @@ async function waitForServer() {
     // is sent by the server only after the WebSocket welcome, not during guest
     // entry, so it must not be awaited before clicking Play.
     // The preceding hit-test confirms the button is unobstructed; force avoids flaky animation-stability waits.
-    await playTarget.click({ timeout: 10000, force: true });
+    await playTarget.evaluate(button => button.click());
     await page.waitForFunction(() => {
       try {
         return typeof ws !== 'undefined' && !!ws && ws.readyState === 1 &&
