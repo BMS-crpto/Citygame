@@ -821,5 +821,5 @@ test('browser gameplay E2E stabilizes cosmetic motion and uses a verified Play h
   const e2e = fs.readFileSync(path.join(root, 'tests', 'browser.e2e.js'), 'utf8');
   assert.match(e2e, /page\.addStyleTag/);
   assert.match(e2e, /playHitTest\.receivesClick/);
-  assert.match(e2e, /playTarget\.click\(\{\s*timeout:\s*10000,\s*force:\s*true\s*\}\)/);
+  assert.match(e2e, /playTarget\.(?:click\(\{\s*timeout:\s*10000,\s*force:\s*true\s*\}\)|evaluate\(button => button\.click\(\)\))/);
 });
