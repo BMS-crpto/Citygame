@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "status": "design-catalog",
+  "note": "These entries define future activity contracts. They do not claim that the activities, animations, physics, or assets are playable yet.",
+  "activities": [
+    {
+      "id": "skiing",
+      "name": "Skiing",
+      "category": "winter-sports",
+      "status": "planned",
+      "environmentTags": ["snow", "mountain", "resort"],
+      "equipment": ["skis", "ski-boots", "helmet"],
+      "animationProfile": ["ski-idle", "ski-push-off", "ski-glide", "ski-turn-left", "ski-turn-right", "ski-brake", "ski-fall-safe", "ski-stand-up"],
+      "movementProfile": "slope-glide",
+      "activityLoop": ["rent-equipment", "take-ski-lift", "choose-slope", "ski-run", "finish-challenge"],
+      "multiplayer": true
+    },
+    {
+      "id": "snowboarding",
+      "name": "Snowboarding",
+      "category": "winter-sports",
+      "status": "planned",
+      "environmentTags": ["snow", "mountain", "resort"],
+      "equipment": ["snowboard", "snow-boots", "helmet"],
+      "animationProfile": ["board-carry", "board-bind", "board-glide", "board-carve", "board-jump", "board-safe-fall", "board-stand-up"],
+      "movementProfile": "board-slope-glide",
+      "activityLoop": ["rent-equipment", "take-lift", "choose-run", "ride-run", "finish-challenge"],
+      "multiplayer": true
+    },
+    {
+      "id": "surfing",
+      "name": "Surfing",
+      "category": "water-sports",
+      "status": "planned",
+      "environmentTags": ["ocean", "beach"],
+      "equipment": ["surfboard"],
+      "animationProfile": ["surf-paddle", "surf-pop-up", "surf-ride", "surf-turn", "surf-dismount"],
+      "movementProfile": "wave-assisted",
+      "activityLoop": ["rent-board", "enter-water", "catch-wave", "ride-wave", "shore-finish"],
+      "multiplayer": true
+    },
+    {
+      "id": "swimming",
+      "name": "Swimming",
+      "category": "water-sports",
+      "status": "planned",
+      "environmentTags": ["pool", "ocean", "lake"],
+      "equipment": [],
+      "animationProfile": ["swim-enter", "swim-idle", "swim-forward", "swim-turn", "swim-exit"],
+      "movementProfile": "buoyant-swim",
+      "activityLoop": ["enter-water", "free-swim", "reach-exit"],
+      "multiplayer": true
+    },
+    {
+      "id": "skateboarding",
+      "name": "Skateboarding",
+      "category": "street-sports",
+      "status": "planned",
+      "environmentTags": ["city", "skate-park"],
+      "equipment": ["skateboard", "helmet"],
+      "animationProfile": ["skate-carry", "skate-push", "skate-cruise", "skate-turn", "skate-trick", "skate-stop"],
+      "movementProfile": "rolling-board",
+      "activityLoop": ["mount-board", "free-ride", "complete-trick-line"],
+      "multiplayer": true
+    },
+    {
+      "id": "cycling",
+      "name": "Cycling",
+      "category": "street-sports",
+      "status": "planned",
+      "environmentTags": ["city", "park", "trail"],
+      "equipment": ["bicycle", "helmet"],
+      "animationProfile": ["cycle-mount", "cycle-pedal", "cycle-turn", "cycle-brake", "cycle-dismount"],
+      "movementProfile": "bicycle",
+      "activityLoop": ["mount-bike", "ride-route", "reach-destination"],
+      "multiplayer": true
+    },
+    {
+      "id": "basketball",
+      "name": "Basketball",
+      "category": "team-sports",
+      "status": "planned",
+      "environmentTags": ["court", "indoor-arena"],
+      "equipment": ["basketball"],
+      "animationProfile": ["basketball-idle", "basketball-dribble", "basketball-pass", "basketball-shoot", "basketball-rebound"],
+      "movementProfile": "court-player",
+      "activityLoop": ["join-match", "play-round", "match-result"],
+      "multiplayer": true
+    },
+    {
+      "id": "football",
+      "name": "Football",
+      "category": "team-sports",
+      "status": "planned",
+      "environmentTags": ["pitch", "stadium"],
+      "equipment": ["football"],
+      "animationProfile": ["football-idle", "football-run", "football-pass", "football-shoot", "football-tackle-safe"],
+      "movementProfile": "pitch-player",
+      "activityLoop": ["join-match", "play-round", "match-result"],
+      "multiplayer": true
+    },
+    {
+      "id": "dancing",
+      "name": "Dance",
+      "category": "social",
+      "status": "planned",
+      "environmentTags": ["club", "festival", "street-event"],
+      "equipment": [],
+      "animationProfile": ["dance-idle", "dance-loop-a", "dance-loop-b", "dance-emote"],
+      "movementProfile": "social-emote",
+      "activityLoop": ["join-event", "choose-style", "social-dance"],
+      "multiplayer": true
+    },
+    {
+      "id": "hiking",
+      "name": "Hiking",
+      "category": "exploration",
+      "status": "planned",
+      "environmentTags": ["mountain", "forest", "trail"],
+      "equipment": ["backpack"],
+      "animationProfile": ["hike-idle", "hike-walk", "hike-climb", "hike-rest"],
+      "movementProfile": "terrain-walk",
+      "activityLoop": ["select-trail", "explore-route", "reach-viewpoint"],
+      "multiplayer": true
+    }
+  ]
+}
