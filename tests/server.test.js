@@ -50,4 +50,21 @@ test('HTTP server exposes the game, health endpoint and City Guide module', asyn
   const guide = await fetch(base + '/citygame-city-guide.js');
   assert.equal(guide.status, 200);
   assert.match(await guide.text(), /City Guide/);
+
+  const worldResponse = await fetch(base + '/api/world/regions');
+  assert.equal(worldResponse.status, 200);
+  const world = await worldResponse.json();
+  assert.equal(world.ok, true);
+  assert.equal(world.defaultRegionId, 'ng-lagos');
+  assert.deepEqual(world.regions.filter(region => region.launchable).map(region => region.id), ['ng-lagos']);
+  assert.ok(world.animationCatalogue.sports.includes('ski-pole-glide'));
+
+  const canadaResponse = await fetch(base + '/api/world/regions?country=CA');
+  assert.equal(canadaResponse.status, 200);
+  const canada = await canadaResponse.json();
+  assert.deepEqual(canada.regions.map(region => region.id), ['ca-northstar']);
+
+  const launchableResponse = await fetch(base + '/api/world/regions?launchableOnly=true');
+  const launchable = await launchableResponse.json();
+  assert.deepEqual(launchable.regions.map(region => region.id), ['ng-lagos']);
 });
