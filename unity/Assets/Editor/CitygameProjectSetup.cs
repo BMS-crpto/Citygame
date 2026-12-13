@@ -15,22 +15,24 @@ namespace Citygame.Editor
         public static void CreateFoundationScene()
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            floor.name = "Lagos Greybox Ground";
-            floor.transform.localScale = new Vector3(40f, 1f, 40f);
-            // Prefer imported, coordinate-accurate OpenStreetMap geometry. The
-            // procedural block remains only as a clearly logged fallback until
-            // the project owner supplies a licensed/exported Lagos GeoJSON extract.
-            GameObject mapRoot = new GameObject("Lagos Map Root");
-            bool realLagosLoaded = LagosRealMapImporter.TryBuild(mapRoot.transform);
-            if (realLagosLoaded)
+            // Prefer the region-neutral real-world map-pack importer. It can
+            // create DEM terrain plus road/building/water geometry from one pack.
+            GameObject mapRoot = new GameObject("REALMWIDE World Map Root");
+            bool realLagosLoaded = WorldMapPackImporter.TryBuild(mapRoot.transform, "LagosMapData");
+            if (realLagosLoaded && mapRoot.GetComponentInChildren<Terrain>() == null)
             {
-                // The imported map spans kilometres; enlarge the base ground so
-                // untagged parcels remain walkable while roads/buildings keep OSM geometry.
-                floor.transform.localScale = new Vector3(1500f, 1f, 1500f);
+                // Compatibility ground only for legacy map packs without elevation data.
+                GameObject legacyGround = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                legacyGround.name = "Legacy Flat Map Ground";
+                legacyGround.transform.SetParent(mapRoot.transform, false);
+                legacyGround.transform.localScale = new Vector3(1500f, 1f, 1500f);
+                legacyGround.transform.localPosition = new Vector3(0f, -0.08f, 0f);
             }
             if (!realLagosLoaded)
             {
+                GameObject fallbackGround = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                fallbackGround.name = "Fallback Greybox Ground";
+                fallbackGround.transform.localScale = new Vector3(40f, 1f, 40f);
                 string[] districtNames = { "Ikeja", "Yaba", "Surulere", "Agege", "Central Lagos", "Lekki", "Ojota", "Victoria Island", "Apapa" };
                 int districtIndex = 0;
                 for (int z = -1; z <= 1; z++)

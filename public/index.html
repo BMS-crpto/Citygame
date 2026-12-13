@@ -3610,10 +3610,25 @@ function loop(now){
     if(!jailed&&myPose){speed=0;me.rotation.y=pos.ry}      // lying or sitting: you stay put
     else if(!jailed){
       if(myCol>=0){
-        const thr=-iy;
-        if(thr>0.1)speed+=thr*22*dt;else if(thr<-0.1)speed+=thr*26*dt;else speed*=(1-1.6*dt);
-        const vmax=myCol===6?17:myCol===5?22:myCol===7?38:myCol===8?32:myCol===9?36:myCol===10?38:myCol===11?24:28;speed=Math.max(-8,Math.min(vmax,speed));
-        pos.ry-=ix*1.9*dt*Math.min(1,Math.abs(speed)/6)*(speed>=0?1:-1);
+        // Vehicle-specific arcade handling: progressive throttle, service braking,
+        // a capped reverse gear, rolling drag and speed-sensitive steering.
+        let accel=13,brake=20,drag=0.58,max=34,steer=1.28,reverse=6;
+        if(myCol===5){accel=10.5;brake=19;drag=0.72;max=25;steer=1.05;reverse=5}
+        else if(myCol===6){accel=6.5;brake=14;drag=1.05;max=15;steer=1.45;reverse=4}
+        else if(myCol===8){accel=12;brake=20;drag=0.62;max=27;steer=1.85;reverse=5}
+        else if(myCol===11){accel=8.5;brake=18;drag=0.78;max=27;steer=0.92;reverse=5}
+        else if(myCol===7||myCol===9||myCol===10||myCol===12||myCol===15){accel=17;brake=23;drag=0.48;max=43;steer=1.38;reverse=7}
+        const throttle=Math.max(-1,Math.min(1,-iy));
+        if(throttle>0){
+          if(speed<0)speed=Math.min(0,speed+brake*throttle*dt);
+          else speed+=accel*throttle*dt;
+        }else if(throttle<0){
+          if(speed>0)speed=Math.max(0,speed+brake*throttle*dt);
+          else speed=Math.max(-reverse,speed+accel*throttle*0.48*dt);
+        }else speed*=Math.exp(-drag*dt);
+        speed=Math.max(-reverse,Math.min(max,speed));
+        const speedFactor=Math.min(1,Math.abs(speed)/12);
+        pos.ry-=ix*steer*(0.28+0.72*speedFactor)*dt*(speed>=0?1:-1);
         const nx=pos.x+Math.sin(pos.ry)*speed*dt,nz=pos.z+Math.cos(pos.ry)*speed*dt;
         if(!collide(nx,nz)){pos.x=nx;pos.z=nz}
         else if(!collide(nx,pos.z))pos.x=nx;
