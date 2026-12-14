@@ -49,9 +49,79 @@ def element_to_feature(item):
     }
 
 
+def _join_relation_rings(members, role):
+    """Join member-way geometries into closed rings without inventing gaps."""
+    segments = []
+    for member in members:
+        if member.get("type") != "way" or member.get("role", "outer") != role:
+            continue
+        geometry = member.get("geometry") or []
+        points = [[p["lon"], p["lat"]] for p in geometry]
+        if len(points) >= 2:
+            segments.append(points)
+
+    rings = []
+    while segments:
+        ring = segments.pop(0)
+        changed = True
+        while ring[0] != ring[-1] and changed:
+            changed = False
+            for index, segment in enumerate(segments):
+                if ring[-1] == segment[0]:
+                    ring.extend(segment[1:])
+                elif ring[-1] == segment[-1]:
+                    ring.extend(reversed(segment[:-1]))
+                elif ring[0] == segment[-1]:
+                    ring = segment[:-1] + ring
+                elif ring[0] == segment[0]:
+                    ring = list(reversed(segment[1:])) + ring
+                else:
+                    continue
+                segments.pop(index)
+                changed = True
+                break
+        if ring[0] != ring[-1] or len(ring) < 4:
+            return None
+        rings.append(ring)
+    return rings
+
+
+def relation_to_feature(item):
+    """Export complete outer-only multipolygon relations; reject holes/incomplete rings."""
+    if item.get("type") != "relation":
+        return None
+    tags = item.get("tags") or {}
+    if tags.get("type") != "multipolygon":
+        return None
+    relevant = (tags.get("building") or tags.get("natural") == "water" or
+                tags.get("leisure") == "park" or
+                tags.get("landuse") in ("grass", "recreation_ground") or
+                tags.get("waterway"))
+    if not relevant:
+        return None
+    members = item.get("members") or []
+    # The Unity mesh schema cannot subtract inner rings. Reject the whole
+    # relation rather than filling courtyards or lake islands incorrectly.
+    if any(member.get("role") == "inner" for member in members):
+        return None
+    rings = _join_relation_rings(members, "outer")
+    if not rings:
+        return None
+    return {
+        "type": "Feature",
+        "properties": tags,
+        "geometry": {"type": "MultiPolygon",
+                     "coordinates": [[[point for point in ring]] for ring in rings]}
+    }
+
+
 def features_from_payload(payload):
-    return [feature for item in payload.get("elements", [])
-            if (feature := element_to_feature(item)) is not None]
+    features = []
+    for item in payload.get("elements", []):
+        feature = relation_to_feature(item) if item.get("type") == "relation" else element_to_feature(item)
+        if feature is not None:
+            features.append(feature)
+    return features
 
 
 def main():
@@ -71,7 +141,13 @@ def main():
   way["waterway"]({bbox});
   way["leisure"="park"]({bbox});
   way["landuse"~"grass|recreation_ground"]({bbox});
+  relation["type"="multipolygon"]["building"]({bbox});
+  relation["type"="multipolygon"]["natural"="water"]({bbox});
+  relation["type"="multipolygon"]["leisure"="park"]({bbox});
+  relation["type"="multipolygon"]["landuse"~"grass|recreation_ground"]({bbox});
+  relation["type"="multipolygon"]["waterway"]({bbox});
 );
+(._;>;);
 out body geom;'''
     request = urllib.request.Request(
         ENDPOINT, data=urllib.parse.urlencode({"data": query}).encode(),
