@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from download_lagos_osm import element_to_feature, features_from_payload
+from download_lagos_osm import element_to_feature, features_from_payload, relation_to_feature
 from convert_lagos_osm import feature_to_map_features
 
 
@@ -179,6 +179,62 @@ class OSMFeatureExportTests(unittest.TestCase):
                                                  [(3.3, 6.5), (3.31, 6.51)])))
         self.assertIsNone(element_to_feature({"type": "node", "geometry": []}))
         self.assertIsNone(element_to_feature({"type": "way", "tags": {}}))
+
+    def test_multipolygon_relation_joins_reversed_member_ways(self):
+        relation = {
+            "type": "relation",
+            "tags": {"type": "multipolygon", "building": "yes", "name": "Complex"},
+            "members": [
+                {"type": "way", "role": "outer", "geometry": [
+                    {"lon": 3.31, "lat": 6.5}, {"lon": 3.31, "lat": 6.51}]},
+                {"type": "way", "role": "outer", "geometry": [
+                    {"lon": 3.3, "lat": 6.5}, {"lon": 3.31, "lat": 6.5}]},
+                {"type": "way", "role": "outer", "geometry": [
+                    {"lon": 3.31, "lat": 6.51}, {"lon": 3.3, "lat": 6.51},
+                    {"lon": 3.3, "lat": 6.5}]}
+            ]
+        }
+        feature = relation_to_feature(relation)
+        self.assertIsNotNone(feature)
+        self.assertEqual(feature["geometry"]["type"], "MultiPolygon")
+        self.assertEqual(len(feature["geometry"]["coordinates"]), 1)
+        converted = feature_to_map_features(feature)
+        self.assertEqual(len(converted), 1)
+        self.assertEqual(converted[0]["kind"], "building")
+
+    def test_incomplete_relation_ring_is_rejected(self):
+        relation = {
+            "type": "relation",
+            "tags": {"type": "multipolygon", "building": "yes"},
+            "members": [{"type": "way", "role": "outer", "geometry": [
+                {"lon": 3.3, "lat": 6.5}, {"lon": 3.31, "lat": 6.5}]}]
+        }
+        self.assertIsNone(relation_to_feature(relation))
+
+    def test_relation_with_inner_ring_is_rejected_safely(self):
+        relation = {
+            "type": "relation",
+            "tags": {"type": "multipolygon", "natural": "water"},
+            "members": [
+                {"type": "way", "role": "outer", "geometry": [
+                    {"lon": 3.3, "lat": 6.5}, {"lon": 3.31, "lat": 6.5},
+                    {"lon": 3.31, "lat": 6.51}, {"lon": 3.3, "lat": 6.5}]},
+                {"type": "way", "role": "inner", "geometry": [
+                    {"lon": 3.302, "lat": 6.502}, {"lon": 3.304, "lat": 6.502},
+                    {"lon": 3.302, "lat": 6.502}]}
+            ]
+        }
+        self.assertIsNone(relation_to_feature(relation))
+
+    def test_payload_includes_multipolygon_relations(self):
+        relation = {
+            "type": "relation",
+            "tags": {"type": "multipolygon", "leisure": "park"},
+            "members": [{"type": "way", "role": "outer", "geometry": [
+                {"lon": 3.3, "lat": 6.5}, {"lon": 3.31, "lat": 6.5},
+                {"lon": 3.31, "lat": 6.51}, {"lon": 3.3, "lat": 6.5}]}]
+        }
+        self.assertEqual(len(features_from_payload({"elements": [relation]})), 1)
 
     def test_payload_filters_and_preserves_features(self):
         payload = {"elements": [
