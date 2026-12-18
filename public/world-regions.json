@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "worldId": "citygame-global",
+  "defaultRegionId": "ng-lagos",
+  "regions": [
+    {
+      "id": "ng-lagos",
+      "countryCode": "NG",
+      "countryName": "Nigeria",
+      "cityName": "Lagos",
+      "displayName": "Lagos",
+      "releaseState": "current",
+      "playable": true,
+      "contentPack": "regions/ng-lagos",
+      "description": "The first flagship Citygame region."
+    },
+    {
+      "id": "us-new-york",
+      "countryCode": "US",
+      "countryName": "United States",
+      "cityName": "New York",
+      "displayName": "New York",
+      "releaseState": "planned",
+      "playable": false,
+      "contentPack": "regions/us-new-york",
+      "description": "Future region; map and gameplay content are not implemented."
+    },
+    {
+      "id": "ca-toronto",
+      "countryCode": "CA",
+      "countryName": "Canada",
+      "cityName": "Toronto",
+      "displayName": "Toronto",
+      "releaseState": "planned",
+      "playable": false,
+      "contentPack": "regions/ca-toronto",
+      "description": "Future region; map and gameplay content are not implemented."
+    },
+    {
+      "id": "au-sydney",
+      "countryCode": "AU",
+      "countryName": "Australia",
+      "cityName": "Sydney",
+      "displayName": "Sydney",
+      "releaseState": "planned",
+      "playable": false,
+      "contentPack": "regions/au-sydney",
+      "description": "Future region; map and gameplay content are not implemented."
+    }
+  ]
+}
